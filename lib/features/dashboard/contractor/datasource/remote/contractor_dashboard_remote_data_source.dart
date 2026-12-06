@@ -36,13 +36,29 @@ class ContractorDashboardRemoteDataSourceImpl
     final activeProjectsResponse = await _client
         .from('v_my_projects')
         .select(
-          'id, title, status, owner_name, my_role, budget, created_at, city',
+          'id, title, status, owner_name, my_role, budget, created_at, city, '
+          'photo_paths',
         )
         .eq('my_role', 'taker')
         .eq('status', 'in_progress')
         .order('created_at', ascending: false);
 
-    final projectIds = activeProjectsResponse
+    // The card shows the project's first photo, by its public URL in the
+    // `images` bucket, like the client's «مشاريعي».
+    final images = _client.storage.from('images');
+    final activeProjects = [
+      for (final row in activeProjectsResponse)
+        {
+          ...row,
+          'photo_url': switch (row['photo_paths']) {
+            [final String first, ...] when first.isNotEmpty =>
+              images.getPublicUrl(first),
+            _ => null,
+          },
+        },
+    ];
+
+    final projectIds = activeProjects
         .map((p) => p['id'] as String)
         .toList();
 
@@ -71,7 +87,7 @@ class ContractorDashboardRemoteDataSourceImpl
       'profile': profileResponse ?? {},
       'payments': paymentsResponse,
       'opportunities_count': openProjectsResponse.length,
-      'projects': activeProjectsResponse,
+      'projects': activeProjects,
       'tasks': tasksResponse,
       'offers': offersResponse,
     });

@@ -153,13 +153,26 @@ class ContractorWorkRemoteDataSourceImpl
         .select(
           'id, title, description, status, budget, agreed_amount, '
           'total_paid, city, district, owner_name, created_at, '
-          'completed_at, my_role',
+          'completed_at, my_role, photo_paths',
         )
         .eq('my_role', 'taker')
         .inFilter('status', ['in_progress', 'completed'])
         .order('created_at', ascending: false);
 
-    final contracts = List<Map<String, dynamic>>.from(contractsResponse);
+    // The card shows the project's first photo, by its public URL in the
+    // `images` bucket, like the client's «مشاريعي».
+    final images = _client.storage.from('images');
+    final contracts = [
+      for (final row in contractsResponse)
+        {
+          ...row,
+          'photo_url': switch (row['photo_paths']) {
+            [final String first, ...] when first.isNotEmpty =>
+              images.getPublicUrl(first),
+            _ => null,
+          },
+        },
+    ];
     final projectIds = contracts
         .map((row) => row['id'] as String? ?? '')
         .where((id) => id.isNotEmpty)

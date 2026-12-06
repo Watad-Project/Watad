@@ -31,4 +31,29 @@ void main() {
     expect(line.itemId, isNull);
     expect(line.subtotal, const Money.halalas(3200));
   });
+
+  test('maps photo_url, and no photo is null', () {
+    const url =
+        'https://example.com/images/s/marketplace/i/a.jpg';
+    final withPhoto = OrderLineModel.fromJson(const {
+      'item_id': 'i-1',
+      'item_name': 'لمبة',
+      'quantity': 1,
+      'price_at_purchase': 3,
+      'subtotal': 3,
+      'photo_path': 's/marketplace/i/a.jpg',
+      'photo_url': url,
+    });
+    final withoutPhoto = OrderLineModel.fromJson(const {
+      'item_id': 'i-2',
+      'item_name': 'بلاط',
+      'quantity': 1,
+      'price_at_purchase': 32,
+      'subtotal': 32,
+      'photo_path': null,
+    });
+
+    expect(withPhoto.photoUrl, url);
+    expect(withoutPhoto.photoUrl, isNull);
+  });
 }

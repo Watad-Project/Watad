@@ -14,6 +14,7 @@ class ContractorDashboardProjectModel extends ContractorDashboardProject {
     required super.createdAt,
     super.budget,
     super.city,
+    super.photoUrl,
   });
 
   factory ContractorDashboardProjectModel.fromJson(Map<String, dynamic> json) {
@@ -39,6 +40,7 @@ class ContractorDashboardProjectModel extends ContractorDashboardProject {
       createdAt: createdAt,
       budget: budgetNum != null ? Money.fromJson(budgetNum) : null,
       city: json['city'] as String?,
+      photoUrl: json['photo_url'] as String?,
     );
   }
 }

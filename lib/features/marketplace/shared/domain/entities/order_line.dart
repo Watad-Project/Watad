@@ -9,6 +9,7 @@ class OrderLine {
     required this.price,
     required this.subtotal,
     this.itemId,
+    this.photoUrl,
   });
 
   /// The listing it came from.
@@ -19,4 +20,7 @@ class OrderLine {
   /// The price of one unit at checkout.
   final Money price;
   final Money subtotal;
+
+  /// The listing's first photo now (not a copy from checkout), if any.
+  final String? photoUrl;
 }

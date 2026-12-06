@@ -72,7 +72,24 @@ void main() {
         expect(model.progress, 1.0);
         expect(model.progressPercent, 100);
         expect(model.completedAt, DateTime.utc(2026, 10, 1, 12));
+        expect(model.photoUrl, isNull);
       },
     );
+
+    test('maps photo_url, the first photo of the project', () {
+      const url =
+          'https://example.com/images/u/projects/a.jpg';
+      final model = ContractorContractProjectModel.fromJson({
+        'id': 'contract-3',
+        'title': 'تغيير المواسير',
+        'status': 'in_progress',
+        'owner_name': 'عمر',
+        'city': 'المدينة المنورة',
+        'created_at': '2026-12-05T10:59:27.000Z',
+        'photo_url': url,
+      });
+
+      expect(model.photoUrl, url);
+    });
   });
 }

@@ -168,6 +168,7 @@ class _OrderView extends StatelessWidget {
                   ],
                 ),
                 priceLabel: AppMoneyText.format(context, line.subtotal),
+                imageUrl: line.photoUrl,
               ),
             Padding(
               padding: const EdgeInsetsDirectional.all(AppSpacing.md),

@@ -20,6 +20,7 @@ class ContractorContractProject {
     this.approvedTasksCount = 0,
     this.totalTasksCount = 0,
     this.hasTaskWaitingForClient = false,
+    this.photoUrl,
   });
 
   final String id;
@@ -37,6 +38,9 @@ class ContractorContractProject {
   final int approvedTasksCount;
   final int totalTasksCount;
   final bool hasTaskWaitingForClient;
+
+  /// The first photo the client uploaded with the project, if any.
+  final String? photoUrl;
 
   /// The agreed contract amount, falling back to the project's initial budget.
   Money? get contractMoney => agreedAmount ?? budget;
