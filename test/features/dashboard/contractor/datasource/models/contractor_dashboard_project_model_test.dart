@@ -63,5 +63,20 @@ void main() {
     expect(model.progress, 0.0);
     expect(model.budget, isNull);
     expect(model.city, isNull);
+    expect(model.photoUrl, isNull);
+  });
+
+  test('maps photo_url and keeps it through copyWith', () {
+    const url = 'https://example.com/images/u/projects/a.jpg';
+    final model = ContractorDashboardProjectModel.fromJson({
+      'id': 'p1',
+      'title': 'تغيير المواسير',
+      'status': 'in_progress',
+      'created_at': '2026-12-05T10:59:27.000Z',
+      'photo_url': url,
+    });
+
+    expect(model.photoUrl, url);
+    expect(model.copyWith(totalTasksCount: 1).photoUrl, url);
   });
 }

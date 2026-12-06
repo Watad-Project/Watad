@@ -14,6 +14,7 @@ class ContractorDashboardProject {
     required this.createdAt,
     this.budget,
     this.city,
+    this.photoUrl,
   }) : ownerName = ownerName ?? clientName ?? '';
 
   final String id;
@@ -25,6 +26,9 @@ class ContractorDashboardProject {
   final DateTime createdAt;
   final Money? budget;
   final String? city;
+
+  /// The first photo the client uploaded with the project, if any.
+  final String? photoUrl;
 
   String get clientName => ownerName;
 
@@ -45,6 +49,7 @@ class ContractorDashboardProject {
     DateTime? createdAt,
     Money? budget,
     String? city,
+    String? photoUrl,
   }) {
     return ContractorDashboardProject(
       id: id ?? this.id,
@@ -56,6 +61,7 @@ class ContractorDashboardProject {
       createdAt: createdAt ?? this.createdAt,
       budget: budget ?? this.budget,
       city: city ?? this.city,
+      photoUrl: photoUrl ?? this.photoUrl,
     );
   }
 }

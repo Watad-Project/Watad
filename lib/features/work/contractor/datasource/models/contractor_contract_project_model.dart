@@ -20,6 +20,7 @@ class ContractorContractProjectModel extends ContractorContractProject {
     super.approvedTasksCount,
     super.totalTasksCount,
     super.hasTaskWaitingForClient,
+    super.photoUrl,
   });
 
   factory ContractorContractProjectModel.fromJson(Map<String, dynamic> json) {
@@ -86,6 +87,7 @@ class ContractorContractProjectModel extends ContractorContractProject {
       approvedTasksCount: approvedCount,
       totalTasksCount: totalCount,
       hasTaskWaitingForClient: waitingForClient,
+      photoUrl: json['photo_url'] as String?,
     );
   }
 }

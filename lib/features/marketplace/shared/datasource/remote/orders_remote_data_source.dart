@@ -116,10 +116,23 @@ class OrdersRemoteDataSourceImpl implements OrdersRemoteDataSource {
   Future<List<OrderLineModel>> getOrderLines(String orderId) async {
     final rows = await _client
         .from('v_order_items')
-        .select('item_id, item_name, quantity, price_at_purchase, subtotal')
+        .select(
+          'item_id, item_name, quantity, price_at_purchase, subtotal, '
+          'photo_path',
+        )
         .eq('order_id', orderId)
         .order('created_at');
-    return rows.map(OrderLineModel.fromJson).toList();
+    return [
+      for (final row in rows)
+        OrderLineModel.fromJson({
+          ...row,
+          'photo_url': switch (row['photo_path']) {
+            final String path when path.isNotEmpty =>
+              _client.storage.from('images').getPublicUrl(path),
+            _ => null,
+          },
+        }),
+    ];
   }
 
   @override

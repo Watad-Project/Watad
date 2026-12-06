@@ -70,6 +70,7 @@ class ContractorContractCard extends StatelessWidget {
       percentLabel: '${contract.progressPercent}%',
       dateLabel: receivedAmountText,
       amountLabel: contractAmountText,
+      imageUrl: contract.photoUrl,
       onTap: onTap,
     );
   }

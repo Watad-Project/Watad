@@ -82,6 +82,7 @@ class ContractorDashboardActiveProjects extends StatelessWidget {
                 percentLabel: '${(project.progress * 100).toInt()}%',
                 dateLabel: date,
                 amountLabel: budget,
+                imageUrl: project.photoUrl,
                 onTap: () => onProjectTap?.call(project.id),
               );
             },
