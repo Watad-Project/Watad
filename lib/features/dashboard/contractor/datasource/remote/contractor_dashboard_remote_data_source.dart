@@ -58,9 +58,7 @@ class ContractorDashboardRemoteDataSourceImpl
         },
     ];
 
-    final projectIds = activeProjects
-        .map((p) => p['id'] as String)
-        .toList();
+    final projectIds = activeProjects.map((p) => p['id'] as String).toList();
 
     // 5. Tasks for active projects
     final List<Map<String, dynamic>> tasksResponse;

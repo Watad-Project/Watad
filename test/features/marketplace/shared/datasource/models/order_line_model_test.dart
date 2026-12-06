@@ -33,8 +33,7 @@ void main() {
   });
 
   test('maps photo_url, and no photo is null', () {
-    const url =
-        'https://example.com/images/s/marketplace/i/a.jpg';
+    const url = 'https://example.com/images/s/marketplace/i/a.jpg';
     final withPhoto = OrderLineModel.fromJson(const {
       'item_id': 'i-1',
       'item_name': 'لمبة',

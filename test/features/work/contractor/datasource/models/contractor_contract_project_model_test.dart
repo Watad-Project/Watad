@@ -77,8 +77,7 @@ void main() {
     );
 
     test('maps photo_url, the first photo of the project', () {
-      const url =
-          'https://example.com/images/u/projects/a.jpg';
+      const url = 'https://example.com/images/u/projects/a.jpg';
       final model = ContractorContractProjectModel.fromJson({
         'id': 'contract-3',
         'title': 'تغيير المواسير',

@@ -67,8 +67,7 @@ void main() {
   });
 
   test('maps photo_url and keeps it through copyWith', () {
-    const url =
-        'https://example.com/images/u/projects/a.jpg';
+    const url = 'https://example.com/images/u/projects/a.jpg';
     final model = ContractorDashboardProjectModel.fromJson({
       'id': 'p1',
       'title': 'تغيير المواسير',
