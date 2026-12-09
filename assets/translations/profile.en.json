@@ -1,4 +1,8 @@
 {
+  "admin": {
+    "tab": "My account",
+    "title": "My account"
+  },
   "client": {
     "tab": "My account",
     "title": "My account"

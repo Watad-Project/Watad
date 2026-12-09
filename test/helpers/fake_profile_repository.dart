@@ -2,6 +2,7 @@ import 'package:watad/core/di/injection.dart';
 import 'package:watad/core/enums/verification_status.dart';
 import 'package:watad/core/error/result.dart';
 import 'package:watad/core/utils/money.dart';
+import 'package:watad/features/profile/admin/admin_profile_injection.dart';
 import 'package:watad/features/profile/client/client_profile_injection.dart';
 import 'package:watad/features/profile/contractor/contractor_profile_injection.dart';
 import 'package:watad/features/profile/shared/domain/entities/my_profile.dart';
@@ -289,6 +290,13 @@ class FakeProfileRepository implements ProfileRepository {
 void registerFakeClientProfile([FakeProfileRepository? repository]) {
   registerProfileDependencies(getIt);
   registerClientProfileDependencies(getIt);
+  _useRepository(repository ?? FakeProfileRepository());
+}
+
+/// The same for the admin's «حسابي».
+void registerFakeAdminProfile([FakeProfileRepository? repository]) {
+  registerProfileDependencies(getIt);
+  registerAdminProfileDependencies(getIt);
   _useRepository(repository ?? FakeProfileRepository());
 }
 

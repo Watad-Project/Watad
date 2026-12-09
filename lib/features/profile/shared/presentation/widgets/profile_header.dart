@@ -9,19 +9,22 @@ import 'package:watad/features/profile/shared/domain/entities/my_profile.dart';
 import 'package:watad/features/profile/shared/domain/entities/profile_rating.dart';
 
 /// The top of the account tab (GRA-59): the user's photo, name and rating,
-/// «٤٫٨ (١٢)», or «لا تقييمات بعد» while nobody has rated them.
+/// «٤٫٨ (١٢)», or «لا تقييمات بعد» while nobody has rated them. Without a
+/// [rating] (an admin, who is never rated), the name only.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({required this.profile, required this.rating, super.key});
 
   final MyProfile profile;
-  final ProfileRating rating;
+
+  /// Null hides the rating line.
+  final ProfileRating? rating;
 
   /// The photo's diameter.
   static const double _avatarSize = 72;
 
   @override
   Widget build(BuildContext context) {
-    final average = rating.average;
+    final rating = this.rating;
     final name = profile.fullName.trim();
     return Row(
       children: [
@@ -39,33 +42,46 @@ class ProfileHeader extends StatelessWidget {
                 name.isEmpty ? context.tr('profile.no_name') : name,
                 style: AppTextStyles.h2,
               ),
-              const SizedBox(height: AppSpacing.xxs),
-              Row(
-                children: [
-                  Icon(
-                    Icons.star_rounded,
-                    color: average == null
-                        ? AppColors.textSecondary
-                        : AppColors.primary,
-                  ),
-                  const SizedBox(width: AppSpacing.xxs),
-                  Expanded(
-                    child: Text(
-                      average == null
-                          ? context.tr('profile.no_ratings')
-                          : context.tr(
-                              'profile.rating',
-                              args: [
-                                context.formatNumber(average, decimals: 1),
-                                context.formatNumber(rating.count),
-                              ],
-                            ),
-                      style: AppTextStyles.body,
-                    ),
-                  ),
-                ],
-              ),
+              if (rating != null) ...[
+                const SizedBox(height: AppSpacing.xxs),
+                _RatingLine(rating: rating),
+              ],
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// «٤٫٨ (١٢)» with a star, or «لا تقييمات بعد».
+class _RatingLine extends StatelessWidget {
+  const _RatingLine({required this.rating});
+
+  final ProfileRating rating;
+
+  @override
+  Widget build(BuildContext context) {
+    final average = rating.average;
+    return Row(
+      children: [
+        Icon(
+          Icons.star_rounded,
+          color: average == null ? AppColors.textSecondary : AppColors.primary,
+        ),
+        const SizedBox(width: AppSpacing.xxs),
+        Expanded(
+          child: Text(
+            average == null
+                ? context.tr('profile.no_ratings')
+                : context.tr(
+                    'profile.rating',
+                    args: [
+                      context.formatNumber(average, decimals: 1),
+                      context.formatNumber(rating.count),
+                    ],
+                  ),
+            style: AppTextStyles.body,
           ),
         ),
       ],
