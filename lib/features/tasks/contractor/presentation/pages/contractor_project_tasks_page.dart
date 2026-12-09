@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:watad/core/components/buttons/app_button.dart';
 import 'package:watad/core/components/buttons/app_icon_button.dart';
+import 'package:watad/core/components/display/app_card.dart';
 import 'package:watad/core/components/display/app_icon_tag.dart';
 import 'package:watad/core/components/display/app_money_text.dart';
 import 'package:watad/core/components/display/app_network_image.dart';
@@ -12,10 +13,12 @@ import 'package:watad/core/components/feedback/app_empty_view.dart';
 import 'package:watad/core/components/feedback/app_error_view.dart';
 import 'package:watad/core/components/feedback/app_snack_bar.dart';
 import 'package:watad/core/components/layout/app_action_bar.dart';
+import 'package:watad/core/components/layout/app_menu_row.dart';
 import 'package:watad/core/components/layout/app_top_bar.dart';
 import 'package:watad/core/enums/project_status.dart';
 import 'package:watad/core/localization/app_localization.dart';
 import 'package:watad/core/router/routes/chat_routes.dart';
+import 'package:watad/core/router/routes/contractor_payments_routes.dart';
 import 'package:watad/core/router/routes/contractor_tasks_routes.dart';
 import 'package:watad/core/router/routes/evidence_routes.dart';
 import 'package:watad/core/router/routes/profile_routes.dart';
@@ -24,6 +27,7 @@ import 'package:watad/core/theme/app_colors.dart';
 import 'package:watad/core/theme/app_motion.dart';
 import 'package:watad/core/theme/app_spacing.dart';
 import 'package:watad/core/theme/app_text_styles.dart';
+import 'package:watad/core/theme/app_tone.dart';
 import 'package:watad/features/tasks/contractor/domain/entities/contractor_project_task.dart';
 import 'package:watad/features/tasks/contractor/domain/entities/contractor_task_project.dart';
 import 'package:watad/features/tasks/contractor/presentation/bloc/contractor_project_tasks_bloc.dart';
@@ -176,6 +180,28 @@ class ContractorProjectTasksPage extends StatelessWidget {
             child: Text(
               _subtitle(context, project),
               style: AppTextStyles.caption,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // The client's bank transfers and their receipts (GRA-80).
+          AppCard(
+            padding: EdgeInsetsDirectional.zero,
+            child: AppMenuRow(
+              key: const Key('contractor_project_tasks_payments'),
+              icon: Icons.receipt_long_outlined,
+              label: context.tr('tasks.contractor.payments'),
+              subtitle: context.tr('tasks.contractor.payments_subtitle'),
+              tag: state.awaitingConfirmationCount == 0
+                  ? null
+                  : context.plural(
+                      'tasks.contractor.payments_awaiting',
+                      state.awaitingConfirmationCount,
+                      args: [
+                        context.formatNumber(state.awaitingConfirmationCount),
+                      ],
+                    ),
+              tagTone: AppTone.attention,
+              onTap: () => _openPayments(context),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -331,6 +357,19 @@ class ContractorProjectTasksPage extends StatelessWidget {
         pathParameters: {'projectId': projectId},
       );
     }
+    if (context.mounted) {
+      bloc.add(ContractorProjectTasksFetched(projectId));
+    }
+  }
+
+  /// «المدفوعات»: confirming or rejecting a transfer changes the tasks'
+  /// payments, so they're read again on the way back.
+  Future<void> _openPayments(BuildContext context) async {
+    final bloc = context.read<ContractorProjectTasksBloc>();
+    await context.pushNamed<void>(
+      ContractorPaymentsRoutes.projectPaymentsName,
+      pathParameters: {'projectId': projectId},
+    );
     if (context.mounted) {
       bloc.add(ContractorProjectTasksFetched(projectId));
     }

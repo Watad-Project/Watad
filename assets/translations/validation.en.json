@@ -22,5 +22,7 @@
   "phone_required": "Please enter the mobile number.",
   "terms_required": "You must agree to the terms and privacy policy to continue.",
   "title_required": "Project title is required",
-  "city_required": "Project city is required"
+  "city_required": "Project city is required",
+  "reason_required": "Write the reason.",
+  "reason_too_long": "The reason is too long; keep it to 500 characters or fewer."
 }

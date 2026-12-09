@@ -383,6 +383,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(updatedForProject, 'p-1');
 
+      // «المدفوعات» sits above the timeline: scroll the task into view.
+      await tester.ensureVisible(
+        find.byKey(const Key('contractor_task_update_t-1')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('contractor_task_update_t-1')));
       await tester.pumpAndSettle();
       expect(tappedTaskId, 't-1');

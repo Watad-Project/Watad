@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:watad/core/error/failure.dart';
 import 'package:watad/core/error/result.dart';
 import 'package:watad/features/payments/contractor/datasource/models/contractor_bank_details_model.dart';
+import 'package:watad/features/payments/contractor/datasource/models/contractor_project_transfer_model.dart';
 import 'package:watad/features/payments/contractor/datasource/remote/contractor_payments_remote_data_source.dart';
 import 'package:watad/features/payments/contractor/datasource/repositories/contractor_payments_repository_impl.dart';
 import 'package:watad/features/payments/contractor/domain/entities/contractor_bank_details.dart';
@@ -34,6 +35,31 @@ class _FakeContractorPaymentsRemoteDataSource
     final err = error;
     if (err != null) throw err;
     writes.add('update ${details.iban}');
+  }
+
+  List<ContractorProjectTransferModel> transfers = const [];
+
+  @override
+  Future<List<ContractorProjectTransferModel>> getProjectTransfers(
+    String projectId,
+  ) async {
+    final err = error;
+    if (err != null) throw err;
+    return transfers;
+  }
+
+  @override
+  Future<void> confirmTransfer(String transferId) async {
+    final err = error;
+    if (err != null) throw err;
+    writes.add('confirm $transferId');
+  }
+
+  @override
+  Future<void> rejectTransfer(String transferId, String reason) async {
+    final err = error;
+    if (err != null) throw err;
+    writes.add('reject $transferId $reason');
   }
 }
 
@@ -122,5 +148,50 @@ void main() {
 
     expect(failure, isA<ValidationFailure>());
     expect(failure.messageKey, 'validation.invalid');
+  });
+
+  group('bank transfers (GRA-80)', () {
+    test('reads the transfers', () async {
+      final remote = _FakeContractorPaymentsRemoteDataSource()
+        ..transfers = [
+          ContractorProjectTransferModel.fromJson(const {
+            'id': 't1',
+            'payment_id': 'p1',
+            'stage_number': 1,
+            'amount': 4000,
+            'storage_path': 'p1/receipt_1.pdf',
+            'status': 'pending',
+            'created_at': '2026-12-09T13:17:01Z',
+          }),
+        ];
+      final result = await ContractorPaymentsRepositoryImpl(remote)
+          .getProjectTransfers('project');
+
+      expect((result as Success).data, hasLength(1));
+    });
+
+    test('confirm and reject reach the RPCs', () async {
+      final remote = _FakeContractorPaymentsRemoteDataSource();
+      final repository = ContractorPaymentsRepositoryImpl(remote);
+
+      expect(await repository.confirmTransfer('t1'), isA<Success<void>>());
+      expect(
+        await repository.rejectTransfer('t2', 'not received'),
+        isA<Success<void>>(),
+      );
+      expect(remote.writes, ['confirm t1', 'reject t2 not received']);
+    });
+
+    test('an RPC that refuses becomes a Failure', () async {
+      final remote = _FakeContractorPaymentsRemoteDataSource()
+        ..error = const PostgrestException(
+          message: 'This transfer is already confirmed',
+          code: 'P0001',
+        );
+      final result = await ContractorPaymentsRepositoryImpl(remote)
+          .confirmTransfer('t1');
+
+      expect((result as Failed).failure, isA<ServerFailure>());
+    });
   });
 }

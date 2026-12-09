@@ -8,7 +8,7 @@
     "date_starts": "Starts {}",
     "date_started": "Started {}",
     "status_approved_paid": "Approved & paid",
-    "status_approved_processing": "Approved · Transfer in progress",
+    "status_approved_processing": "Approved · Transfer awaiting your confirmation",
     "status_approved_pending": "Approved · Awaiting payment",
     "status_approved": "Approved",
     "status_done": "Done — awaiting client approval",
@@ -115,6 +115,16 @@
     "update_step1_footnote": "Approved and paid tasks, and proposed tasks the client hasn't accepted, don't show here.",
     "update_add_task": "Add a task",
     "separator": " · ",
-    "review_client": "Rate the client"
+    "review_client": "Rate the client",
+    "payments": "Payments",
+    "payments_subtitle": "The client's transfers and receipts",
+    "payments_awaiting": {
+      "zero": "Nothing waiting",
+      "one": "{} transfer waiting",
+      "two": "{} transfers waiting",
+      "few": "{} transfers waiting",
+      "many": "{} transfers waiting",
+      "other": "{} transfers waiting"
+    }
   }
 }

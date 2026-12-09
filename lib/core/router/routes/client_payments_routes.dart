@@ -6,4 +6,8 @@ abstract final class ClientPaymentsRoutes {
 
   static const String bankTransferName = 'client-bank-transfer';
   static const String bankTransferPath = '/client/payments/:projectId/transfer';
+
+  static const String projectPaymentsName = 'client-project-payments';
+  static const String projectPaymentsPath =
+      '/client/payments/:projectId/history';
 }

@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/features/payments/client/datasource/models/client_bank_details_model.dart';
 import 'package:watad/features/payments/client/datasource/models/client_payment_task_model.dart';
+import 'package:watad/features/payments/client/datasource/models/client_sent_transfer_model.dart';
 import 'package:watad/features/payments/client/domain/entities/client_receipt.dart';
 
 abstract interface class ClientPaymentsRemoteDataSource {
@@ -24,6 +25,12 @@ abstract interface class ClientPaymentsRemoteDataSource {
   /// Uploads [receipt] to `bank-transfer-receipts/<paymentId>/<new name>`,
   /// then submits it (`submit_bank_transfer`); returns the transfer's id.
   Future<String> submitBankTransfer(String paymentId, ClientReceipt receipt);
+
+  /// The client's rows of `v_bank_transfers` (`my_role = 'payer'`) for
+  /// [projectId], newest first, each with its payment's description
+  /// (`v_project_payments`) and a signed link to its receipt in
+  /// `bank-transfer-receipts`.
+  Future<List<ClientSentTransferModel>> getProjectTransfers(String projectId);
 }
 
 class ClientPaymentsRemoteDataSourceImpl
@@ -31,6 +38,11 @@ class ClientPaymentsRemoteDataSourceImpl
   const ClientPaymentsRemoteDataSourceImpl(this._client);
 
   final SupabaseClient _client;
+
+  static const String _payerRole = 'payer';
+
+  /// How long a receipt's link works.
+  static const int _signedUrlSeconds = 60 * 60;
 
   static const String _taskColumns =
       'id, title, amount, status, payment_id, payment_status';
@@ -101,5 +113,54 @@ class ClientPaymentsRemoteDataSourceImpl
       'submit_bank_transfer',
       params: {'p_payment_id': paymentId, 'p_storage_path': path},
     );
+  }
+
+  @override
+  Future<List<ClientSentTransferModel>> getProjectTransfers(
+    String projectId,
+  ) async {
+    final List<Map<String, dynamic>> rows = await _client
+        .from('v_bank_transfers')
+        .select(
+          'id, payment_id, stage_number, amount, storage_path, '
+          'bank_reference, status, rejection_reason, decided_at, created_at',
+        )
+        .eq('project_id', projectId)
+        .eq('my_role', _payerRole)
+        .order('created_at', ascending: false);
+    if (rows.isEmpty) return const [];
+
+    // The task each payment is for: its description.
+    final List<Map<String, dynamic>> payments = await _client
+        .from('v_project_payments')
+        .select('id, description')
+        .eq('project_id', projectId)
+        .eq('my_role', _payerRole);
+    final descriptions = {
+      for (final payment in payments)
+        payment['id'] as String: payment['description'] as String?,
+    };
+
+    // The receipts are private: each gets a short-lived signed link.
+    final paths = [for (final row in rows) row['storage_path'] as String];
+    final urls = <String, String>{};
+    final signed = await _client.storage
+        .from('bank-transfer-receipts')
+        .createSignedUrlsResult(paths, _signedUrlSeconds);
+    for (final url in signed) {
+      // A file that isn't there shows as a missing receipt, not an error.
+      if (url case SignedUrlSuccess(:final path, :final signedUrl)) {
+        urls[path] = signedUrl;
+      }
+    }
+
+    return [
+      for (final row in rows)
+        ClientSentTransferModel.fromJson({
+          ...row,
+          'description': descriptions[row['payment_id']],
+          'receipt_url': urls[row['storage_path']],
+        }),
+    ];
   }
 }

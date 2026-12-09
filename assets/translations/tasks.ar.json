@@ -8,7 +8,7 @@
     "date_starts": "تبدأ {}",
     "date_started": "بدأت {}",
     "status_approved_paid": "معتمدة ومدفوعة",
-    "status_approved_processing": "معتمدة، قيد التحويل",
+    "status_approved_processing": "معتمدة، تحويل بانتظار تأكيدك",
     "status_approved_pending": "معتمدة، بانتظار الدفع",
     "status_approved": "معتمدة",
     "status_done": "منجزة — بانتظار اعتماد العميل",
@@ -115,6 +115,16 @@
     "update_step1_footnote": "المهام المعتمدة والمدفوعة، والمقترحة التي لم يقبلها العميل، لا تظهر هنا.",
     "update_add_task": "إضافة مهمة",
     "separator": "، ",
-    "review_client": "تقييم العميل"
+    "review_client": "تقييم العميل",
+    "payments": "المدفوعات",
+    "payments_subtitle": "تحويلات العميل وإيصالاتها",
+    "payments_awaiting": {
+      "zero": "لا شيء بانتظارك",
+      "one": "تحويل بانتظارك",
+      "two": "تحويلان بانتظارك",
+      "few": "{} تحويلات بانتظارك",
+      "many": "{} تحويلًا بانتظارك",
+      "other": "{} تحويل بانتظارك"
+    }
   }
 }
