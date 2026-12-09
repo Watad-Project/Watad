@@ -160,7 +160,7 @@ class _OverallCard extends StatelessWidget {
     final summary = overview.summary;
     final pending = summary.waiting + summary.retrying;
     final lines = [
-      if (state.health?.isReachable == false)
+      if (state.health?.isHealthy == false)
         context.tr('blockchain.admin.ledger_down'),
       if (summary.failed > 0)
         context.tr(

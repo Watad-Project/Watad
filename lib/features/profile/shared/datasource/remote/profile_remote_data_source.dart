@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/features/profile/shared/datasource/models/my_profile_model.dart';
 import 'package:watad/features/profile/shared/datasource/models/profile_city_suggestion_model.dart';
 import 'package:watad/features/profile/shared/datasource/models/profile_identity_model.dart';
@@ -104,17 +105,13 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     // A name of our own: `users.avatar_path` takes only letters, digits,
     // dots, dashes and underscores (migration 01), so never the picked
     // file's name.
-    final path =
-        '${_userId()}/avatar_${DateTime.now().millisecondsSinceEpoch}'
-        '.${photo.type.extension}';
-    await _client.storage
-        .from('avatars')
-        .uploadBinary(
-          path,
-          photo.bytes,
-          fileOptions: FileOptions(contentType: photo.type.contentType),
-        );
-    return path;
+    return AppStorageUpload.upload(
+      _client.storage.from('avatars'),
+      folder: _userId(),
+      bytes: photo.bytes,
+      fileName: 'avatar.${photo.type.extension}',
+      types: AppUploadType.images,
+    );
   }
 
   @override

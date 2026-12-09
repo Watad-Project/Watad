@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:watad/core/enums/business_document_type.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/features/kyc/contractor/datasource/models/contractor_license_submission_model.dart';
 
 abstract interface class ContractorKycRemoteDataSource {
@@ -31,14 +32,14 @@ class ContractorKycRemoteDataSourceImpl
         statusCode: '401',
       );
     }
-    final userId = user.id;
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final cleanFileName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final storagePath = '$userId/${timestamp}_$cleanFileName';
-
-    await _supabase.storage
-        .from('business-documents')
-        .uploadBinary(storagePath, bytes);
+    // <user id>/<new name>: never the picked file's own name.
+    final storagePath = await AppStorageUpload.upload(
+      _supabase.storage.from('business-documents'),
+      folder: user.id,
+      bytes: bytes,
+      fileName: fileName,
+      types: AppUploadType.documents,
+    );
 
     await _supabase.from('business_documents').insert({
       'document_type': BusinessDocumentType.commercialRegistration.value,

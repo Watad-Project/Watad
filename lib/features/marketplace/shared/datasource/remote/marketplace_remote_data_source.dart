@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/features/marketplace/shared/datasource/models/marketplace_item_model.dart';
 import 'package:watad/features/marketplace/shared/domain/entities/marketplace_item_draft.dart';
 import 'package:watad/features/marketplace/shared/domain/entities/marketplace_query.dart';
@@ -197,12 +198,11 @@ class MarketplaceRemoteDataSourceImpl implements MarketplaceRemoteDataSource {
     final userId = _client.auth.currentUser?.id ?? '';
     final prefix = '$userId/marketplace/$itemId/';
     final resolved = <String>[];
-    for (var i = 0; i < photos.length; i++) {
-      final photo = photos[i];
+    for (final photo in photos) {
       if (photo.startsWith(prefix)) {
         resolved.add(photo);
       } else {
-        resolved.add(await _uploadPhoto(userId, itemId, i, photo));
+        resolved.add(await _uploadPhoto(userId, itemId, photo));
       }
     }
     return resolved;
@@ -211,36 +211,17 @@ class MarketplaceRemoteDataSourceImpl implements MarketplaceRemoteDataSource {
   Future<String> _uploadPhoto(
     String userId,
     String itemId,
-    int index,
     String filePath,
   ) async {
-    final file = File(filePath);
-    final ext = _extension(filePath);
-    final stamp = DateTime.now().microsecondsSinceEpoch;
-    final storagePath = '$userId/marketplace/$itemId/${stamp}_$index.$ext';
-    await _client.storage
-        .from('images')
-        .upload(
-          storagePath,
-          file,
-          fileOptions: FileOptions(contentType: _contentType(ext)),
-        );
-    return storagePath;
+    // <seller id>/marketplace/<item id>/<new name>: never the picked name.
+    return AppStorageUpload.upload(
+      _client.storage.from('images'),
+      folder: '$userId/marketplace/$itemId',
+      bytes: await File(filePath).readAsBytes(),
+      fileName: filePath,
+      types: AppUploadType.images,
+    );
   }
-
-  static String _extension(String filePath) {
-    final ext = filePath.split('.').last.toLowerCase();
-    return switch (ext) {
-      'jpg' || 'jpeg' || 'png' || 'webp' => ext,
-      _ => 'jpg',
-    };
-  }
-
-  static String _contentType(String ext) => switch (ext) {
-    'png' => 'image/png',
-    'webp' => 'image/webp',
-    _ => 'image/jpeg',
-  };
 
   static String? _cleanDescription(String? description) {
     final trimmed = description?.trim() ?? '';

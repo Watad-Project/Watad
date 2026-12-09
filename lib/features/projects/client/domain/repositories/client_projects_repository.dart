@@ -11,6 +11,11 @@ import 'package:watad/features/projects/client/domain/entities/client_task_updat
 import 'package:watad/features/projects/client/domain/entities/client_task_update_rejection.dart';
 
 abstract interface class ClientProjectsRepository {
+  /// Uploads the ownership deed at [filePath] on the device to
+  /// `project-deeds` and returns its storage path, for
+  /// [ClientNewProject.deedStoragePath].
+  Future<Result<String>> uploadDeed(String filePath);
+
   Future<Result<void>> createProject(ClientNewProject project);
   Future<Result<List<ClientSavedAddress>>> getSavedAddresses();
   Future<Result<ClientSavedAddress>> createAddress({

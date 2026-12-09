@@ -17,6 +17,10 @@ class _FakeClientProjectsRepository implements ClientProjectsRepository {
   Result<List<ClientSavedAddress>> addressesResult = const Success([]);
 
   @override
+  Future<Result<String>> uploadDeed(String filePath) =>
+      throw UnimplementedError();
+
+  @override
   Future<Result<void>> createProject(ClientNewProject project) async =>
       const Success(null);
 

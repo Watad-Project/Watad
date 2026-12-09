@@ -15,26 +15,23 @@ AdminBlockchainSummary _summary({
   failed: failed,
 );
 
-AdminBlockchainHealth _health({required bool isReachable}) =>
+AdminBlockchainHealth _health({required bool isHealthy}) =>
     AdminBlockchainHealth(
-      isReachable: isReachable,
+      isHealthy: isHealthy,
       checkedAt: DateTime.utc(2026, 10, 27),
     );
 
 void main() {
   test('green when the ledger answers and everything is synced', () {
     expect(
-      AdminBlockchainOverall.of(_summary(), _health(isReachable: true)),
+      AdminBlockchainOverall.of(_summary(), _health(isHealthy: true)),
       AdminBlockchainOverall.healthy,
     );
   });
 
   test('orange while projects wait or retry', () {
     expect(
-      AdminBlockchainOverall.of(
-        _summary(waiting: 1),
-        _health(isReachable: true),
-      ),
+      AdminBlockchainOverall.of(_summary(waiting: 1), _health(isHealthy: true)),
       AdminBlockchainOverall.syncing,
     );
     expect(
@@ -45,13 +42,13 @@ void main() {
 
   test('red when the ledger does not answer or a project needs attention', () {
     expect(
-      AdminBlockchainOverall.of(_summary(), _health(isReachable: false)),
+      AdminBlockchainOverall.of(_summary(), _health(isHealthy: false)),
       AdminBlockchainOverall.attention,
     );
     expect(
       AdminBlockchainOverall.of(
         _summary(failed: 1, waiting: 1),
-        _health(isReachable: true),
+        _health(isHealthy: true),
       ),
       AdminBlockchainOverall.attention,
     );

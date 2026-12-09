@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:watad/core/enums/project_status.dart';
 import 'package:watad/core/enums/task_status.dart';
 import 'package:watad/core/enums/task_update_decision.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/core/utils/money.dart';
 import 'package:watad/features/projects/client/datasource/models/client_project_model.dart';
 import 'package:watad/features/projects/client/datasource/models/client_project_offer_model.dart';
@@ -71,64 +73,30 @@ class ClientProjectsRemoteDataSourceImpl
 
   final SupabaseClient _client;
 
-  static String _resolveImageContentType(String filePath) {
-    final ext = filePath.split('.').last.toLowerCase();
-    switch (ext) {
-      case 'jpg':
-      case 'jpeg':
-        return 'image/jpeg';
-      case 'png':
-        return 'image/png';
-      case 'webp':
-        return 'image/webp';
-      case 'gif':
-        return 'image/gif';
-      default:
-        return 'image/jpeg';
+  /// The signed-in user's id: the first folder of every upload path
+  /// (ARCHITECTURE.md §8).
+  String _userId() {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) {
+      throw const AuthException('Not signed in', statusCode: '401');
     }
+    return userId;
   }
 
-  static String _resolveDeedContentType(String filePath) {
-    final ext = filePath.split('.').last.toLowerCase();
-    switch (ext) {
-      case 'pdf':
-        return 'application/pdf';
-      case 'jpg':
-      case 'jpeg':
-        return 'image/jpeg';
-      case 'png':
-        return 'image/png';
-      default:
-        return 'application/pdf';
+  static Future<Uint8List> _readFile(String filePath, String what) async {
+    final file = File(filePath);
+    if (!file.existsSync()) {
+      throw FileSystemException('$what not found on device', filePath);
     }
+    return file.readAsBytes();
   }
 
   @override
   Future<void> createProject(ClientNewProject project) async {
-    final photoPaths = <String>[];
-    for (final photoPath in project.photos) {
-      final file = File(photoPath);
-      if (!file.existsSync()) {
-        throw FileSystemException(
-          'Project photo not found on device',
-          photoPath,
-        );
-      }
-      final remotePath = await uploadProjectPhoto(filePath: photoPath);
-      photoPaths.add(remotePath);
-    }
-
-    String? deedPath;
-    if (project.deedFilePath != null && project.deedFilePath!.isNotEmpty) {
-      final file = File(project.deedFilePath!);
-      if (!file.existsSync()) {
-        throw FileSystemException(
-          'Project ownership deed file not found on device',
-          project.deedFilePath!,
-        );
-      }
-      deedPath = await uploadDeedDocument(filePath: project.deedFilePath!);
-    }
+    final photoPaths = <String>[
+      for (final photoPath in project.photos)
+        await uploadProjectPhoto(filePath: photoPath),
+    ];
 
     // Only the INSERT columns allowed on `projects` (ARCHITECTURE.md §3a).
     await _client.from('projects').insert({
@@ -141,48 +109,35 @@ class ClientProjectsRemoteDataSourceImpl
       'status': (project.publish ? ProjectStatus.open : ProjectStatus.draft)
           .toJson(),
       'photo_paths': photoPaths,
-      'deed_storage_path': ?deedPath,
+      'deed_storage_path': ?project.deedStoragePath,
     });
   }
 
   @override
   Future<String> uploadProjectPhoto({required String filePath}) async {
-    final userId = _client.auth.currentUser?.id;
-    final file = File(filePath);
-    final ext = filePath.split('.').last.toLowerCase();
-    final fileName =
-        '${DateTime.now().millisecondsSinceEpoch}_${file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : 'photo.$ext'}';
-    final storagePath = '$userId/projects/$fileName';
-    await _client.storage
-        .from('images')
-        .upload(
-          storagePath,
-          file,
-          fileOptions: FileOptions(
-            contentType: _resolveImageContentType(filePath),
-          ),
-        );
-    return storagePath;
+    final bytes = await _readFile(filePath, 'Project photo');
+    // <user id>/projects/<new name>: never the picked file's own name.
+    return AppStorageUpload.upload(
+      _client.storage.from('images'),
+      folder: '${_userId()}/projects',
+      bytes: bytes,
+      fileName: filePath,
+      types: AppUploadType.images,
+    );
   }
 
   @override
   Future<String> uploadDeedDocument({required String filePath}) async {
-    final userId = _client.auth.currentUser?.id;
-    final file = File(filePath);
-    final ext = filePath.split('.').last.toLowerCase();
-    final fileName =
-        '${DateTime.now().millisecondsSinceEpoch}_${file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : 'deed.$ext'}';
-    final storagePath = '$userId/$fileName';
-    await _client.storage
-        .from('project-deeds')
-        .upload(
-          storagePath,
-          file,
-          fileOptions: FileOptions(
-            contentType: _resolveDeedContentType(filePath),
-          ),
-        );
-    return storagePath;
+    final bytes = await _readFile(filePath, 'Project ownership deed file');
+    // <owner id>/<new name>: the picked name (often Arabic, wrapped in
+    // direction marks on iOS) is for display only.
+    return AppStorageUpload.upload(
+      _client.storage.from('project-deeds'),
+      folder: _userId(),
+      bytes: bytes,
+      fileName: filePath,
+      types: AppUploadType.documents,
+    );
   }
 
   @override

@@ -10,6 +10,7 @@ import 'package:watad/core/router/routes/admin_blockchain_routes.dart';
 import 'package:watad/core/supabase/app_session.dart';
 import 'package:watad/features/blockchain/admin/domain/entities/admin_blockchain_health.dart';
 import 'package:watad/features/blockchain/admin/domain/entities/admin_blockchain_health_problem.dart';
+import 'package:watad/features/blockchain/admin/domain/entities/admin_blockchain_node.dart';
 import 'package:watad/features/blockchain/admin/domain/entities/admin_blockchain_uptime.dart';
 import 'package:watad/features/blockchain/admin/presentation/pages/admin_blockchain_page.dart';
 import 'package:watad/features/blockchain/admin/presentation/pages/admin_blockchain_project_page.dart';
@@ -84,7 +85,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('متصل'), findsOneWidget);
+    expect(find.text('سليمة'), findsOneWidget);
     expect(find.text('فحص الآن'), findsOneWidget);
     expect(repository.healthChecks, 1);
   });
@@ -140,7 +141,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('تعذّر التحميل'), findsOneWidget);
-    expect(find.text('متصل'), findsOneWidget);
+    expect(find.text('سليمة'), findsOneWidget);
   });
 
   testWidgets('the projects show those that need attention first', (
@@ -179,17 +180,60 @@ void main() {
   testWidgets('a ledger that does not answer says why', (tester) async {
     repository.healthResult = Success(
       AdminBlockchainHealth(
-        isReachable: false,
+        isHealthy: false,
         checkedAt: DateTime.utc(2026, 10, 27, 8, 30),
-        problem: AdminBlockchainHealthProblem.timeout,
+        problem: AdminBlockchainHealthProblem.unreachable,
+        error: 'the blockchain server is not reachable',
       ),
     );
     await openMonitor(tester);
 
-    expect(find.text('غير متصل'), findsOneWidget);
-    expect(find.text('انتهت المهلة'), findsOneWidget);
+    expect(find.text('فشل'), findsOneWidget);
+    expect(find.text('تعذّر الوصول إلى خادم البلوك تشين'), findsOneWidget);
+    expect(find.text('the blockchain server is not reachable'), findsOneWidget);
     expect(find.textContaining('الشبكة غير متصلة'), findsOneWidget);
   });
+
+  testWidgets('a healthy ledger shows its nodes and channel', (tester) async {
+    repository.healthResult = Success(
+      AdminBlockchainHealth(
+        isHealthy: true,
+        checkedAt: DateTime.utc(2026, 10, 27, 8, 30),
+        httpStatus: 200,
+        networkStatus: 'healthy',
+        nodes: const [
+          AdminBlockchainNode(name: 'orderer', status: 'up'),
+          AdminBlockchainNode(name: 'peer0.platform', status: 'up'),
+        ],
+        isInSync: true,
+        blockHeight: 42,
+      ),
+    );
+    await openMonitor(tester);
+
+    expect(find.text('سليمة'), findsOneWidget);
+    expect(find.text('orderer'), findsOneWidget);
+    expect(find.text('peer0.platform'), findsOneWidget);
+    expect(find.text('العُقد متزامنة'), findsOneWidget);
+    expect(find.text('ارتفاع الكتل'), findsOneWidget);
+  });
+
+  for (final (failure, message) in [
+    (const AuthFailure(), 'انتهت جلستك. سجّل الدخول من جديد ثم افحص مرة أخرى.'),
+    (const PermissionFailure(), 'هذا الفحص للمشرفين فقط.'),
+    (const ServerFailure(), 'خدمة الفحص لا تستجيب الآن. حاول بعد قليل.'),
+  ]) {
+    testWidgets('a check that cannot run says why: ${failure.runtimeType}', (
+      tester,
+    ) async {
+      repository.healthResult = Failed(failure);
+      await openMonitor(tester);
+
+      expect(find.text('تعذّر الفحص'), findsOneWidget);
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('حدث خطأ ما. حاول مرة أخرى.'), findsNothing);
+    });
+  }
 
   testWidgets('«فحص الآن» checks the ledger again', (tester) async {
     await openMonitor(tester);

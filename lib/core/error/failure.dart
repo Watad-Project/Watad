@@ -50,6 +50,14 @@ final class ValidationFailure extends Failure {
   const ValidationFailure(super.messageKey, [super.cause]);
 }
 
+/// A file didn't reach storage: an unsupported type, too large, or refused
+/// (e.g. an invalid object key). Its own key, so the page never shows the
+/// generic `errors.server` for a failed upload.
+final class UploadFailure extends Failure {
+  const UploadFailure([Object? cause, String messageKey = 'errors.upload'])
+    : super(messageKey, cause);
+}
+
 /// Any other database, storage or RPC error.
 final class ServerFailure extends Failure {
   const ServerFailure([Object? cause]) : super('errors.server', cause);

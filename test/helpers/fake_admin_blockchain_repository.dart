@@ -65,7 +65,7 @@ class FakeAdminBlockchainRepository implements AdminBlockchainRepository {
 
   Result<AdminBlockchainHealth> healthResult = Success(
     AdminBlockchainHealth(
-      isReachable: true,
+      isHealthy: true,
       checkedAt: DateTime.utc(2026, 10, 27, 8, 30),
       httpStatus: 200,
       latency: const Duration(milliseconds: 230),

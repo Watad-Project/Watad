@@ -23,6 +23,8 @@ final class ClientPostProjectState {
     this.deedFileName,
     this.deedStatus = ClientDeedVerificationStatus.none,
     this.deedRejectionReason,
+    this.uploadedDeedPath,
+    this.deedUploadFailed = false,
     this.status = ClientPostProjectStatus.initial,
     this.failure,
   });
@@ -80,6 +82,13 @@ final class ClientPostProjectState {
 
   /// Reason why the deed was rejected, if status is rejected (step 3).
   final String? deedRejectionReason;
+
+  /// The deed's path in `project-deeds` once it uploaded; null before.
+  final String? uploadedDeedPath;
+
+  /// The last attempt to upload the picked deed failed: it isn't under
+  /// review, and the client should pick another file.
+  final bool deedUploadFailed;
 
   /// Status of operations (initial, submitting, success, failure).
   final ClientPostProjectStatus status;
@@ -152,6 +161,9 @@ final class ClientPostProjectState {
     ClientDeedVerificationStatus? deedStatus,
     String? deedRejectionReason,
     bool clearDeed = false,
+    String? uploadedDeedPath,
+    bool clearUploadedDeed = false,
+    bool? deedUploadFailed,
     bool clearFailure = false,
     ClientPostProjectStatus? status,
     Failure? failure,
@@ -178,6 +190,12 @@ final class ClientPostProjectState {
       deedRejectionReason: clearDeed
           ? null
           : (deedRejectionReason ?? this.deedRejectionReason),
+      uploadedDeedPath: clearDeed || clearUploadedDeed
+          ? null
+          : (uploadedDeedPath ?? this.uploadedDeedPath),
+      deedUploadFailed: clearDeed || clearUploadedDeed
+          ? false
+          : (deedUploadFailed ?? this.deedUploadFailed),
       status: status ?? this.status,
       failure: clearFailure ? null : (failure ?? this.failure),
     );

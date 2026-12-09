@@ -19,6 +19,7 @@ import 'package:watad/features/projects/client/domain/repositories/client_projec
 /// (APP_ARCHITECTURE.md §16).
 class FakeClientProjectsRepository implements ClientProjectsRepository {
   Result<void> createProjectResult = const Success(null);
+  Result<String> uploadDeedResult = const Success('user_1/1_ab.pdf');
   Result<List<ClientSavedAddress>> savedAddressesResult = const Success([]);
   Result<ClientSavedAddress>? createAddressResult;
   Result<List<ClientProject>> projectsResult = const Success([]);
@@ -52,6 +53,9 @@ class FakeClientProjectsRepository implements ClientProjectsRepository {
 
   /// The new deeds sent, as (project id, file path).
   final List<(String, String)> replacedDeeds = [];
+
+  @override
+  Future<Result<String>> uploadDeed(String filePath) async => uploadDeedResult;
 
   @override
   Future<Result<void>> createProject(ClientNewProject project) async =>

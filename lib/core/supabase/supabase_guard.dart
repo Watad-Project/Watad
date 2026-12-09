@@ -4,6 +4,7 @@ import 'dart:developer';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:watad/core/error/failure.dart';
 import 'package:watad/core/error/result.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 
 /// Runs one Supabase call and returns [Success] with its data, or [Failed]
 /// with the [Failure] for its error. Every repository method wraps its data
@@ -59,7 +60,16 @@ Failure _failureOf(Object error, StackTrace stackTrace) {
       'auth.account_already_exists',
     ),
     AuthException() => AuthFailure(error),
+    AppUploadException(:final problem) => UploadFailure(
+      error,
+      switch (problem) {
+        AppUploadProblem.unsupportedType => 'errors.upload_unsupported_type',
+        AppUploadProblem.tooLarge => 'errors.upload_too_large',
+        AppUploadProblem.rejected => 'errors.upload',
+      },
+    ),
     StorageException(:final statusCode) => _storageFailure(statusCode, error),
+    FunctionException(:final status) => _functionFailure(status, error),
     TimeoutException() => NetworkFailure(error),
     _ when _isConnectionError(error) => NetworkFailure(error),
     _ => UnknownFailure(error),
@@ -100,6 +110,18 @@ Failure _storageFailure(String? statusCode, StorageException error) {
     '404' => NotFoundFailure(error),
     '409' => ConflictFailure(error),
     '429' => RateLimitFailure(error),
+    _ => ServerFailure(error),
+  };
+}
+
+/// An Edge Function answered [status] (0: the request never left).
+Failure _functionFailure(int status, FunctionException error) {
+  return switch (status) {
+    0 => NetworkFailure(error),
+    401 => AuthFailure(error),
+    403 => PermissionFailure(error),
+    404 => NotFoundFailure(error),
+    429 => RateLimitFailure(error),
     _ => ServerFailure(error),
   };
 }

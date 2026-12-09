@@ -12,7 +12,7 @@ class ClientNewProject {
     this.addressId,
     this.publish = false,
     this.photos = const [],
-    this.deedFilePath,
+    this.deedStoragePath,
   });
 
   final String title;
@@ -28,6 +28,7 @@ class ClientNewProject {
   /// Local file paths of picked photos to be uploaded to Supabase Storage.
   final List<String> photos;
 
-  /// Local file path of picked ownership deed file.
-  final String? deedFilePath;
+  /// The ownership deed's path in `project-deeds`, already uploaded with
+  /// `ClientUploadDeedUseCase`; null when the project needs no deed.
+  final String? deedStoragePath;
 }

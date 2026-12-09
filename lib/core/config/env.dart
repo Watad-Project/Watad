@@ -7,8 +7,11 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 /// and ask a maintainer for the values (AGENTS.md §3). A missing value
 /// throws at startup, naming the variable.
 abstract final class Env {
-  /// The Supabase project URL.
-  static String get supabaseUrl => dotenv.get('SUPABASE_URL');
+  /// The Supabase project URL, without a trailing `/`: the client appends
+  /// `/rest/v1`, `/storage/v1` and `/functions/v1` to it, and a `.env` value
+  /// ending in `/` made every request go to `…supabase.co//rest/v1/…`.
+  static String get supabaseUrl =>
+      dotenv.get('SUPABASE_URL').trim().replaceFirst(RegExp(r'/+$'), '');
 
   /// The publishable (anon) key. Never the secret key.
   static String get supabasePublishableKey =>

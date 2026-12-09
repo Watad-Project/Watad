@@ -6,5 +6,8 @@
   "permission": "You don't have permission to do this.",
   "rate_limit": "Too many attempts. Wait a moment and try again.",
   "server": "Something went wrong on our side. Try again later.",
-  "unknown": "Something went wrong. Try again."
+  "unknown": "Something went wrong. Try again.",
+  "upload": "File upload failed. Try another file.",
+  "upload_too_large": "The file is too large. Choose a smaller file.",
+  "upload_unsupported_type": "This file type isn't supported. Choose another file."
 }

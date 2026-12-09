@@ -16,6 +16,19 @@ void main() {
     expect(Env.supabasePublishableKey, 'test-key');
   });
 
+  test('drops a trailing slash from the Supabase URL', () {
+    for (final url in [
+      'https://example.supabase.co/',
+      'https://example.supabase.co//',
+      ' https://example.supabase.co/ ',
+    ]) {
+      dotenv.loadFromString(
+        envString: 'SUPABASE_URL=$url\nSUPABASE_PUBLISHABLE_KEY=test-key',
+      );
+      expect(Env.supabaseUrl, 'https://example.supabase.co', reason: url);
+    }
+  });
+
   test('a missing value fails loudly, naming the variable', () {
     dotenv.loadFromString(
       envString: 'SUPABASE_URL=https://example.supabase.co',

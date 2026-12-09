@@ -1177,7 +1177,8 @@ final class Failed<T> extends Result<T> {
 | `ConflictFailure` | Unique violation (`23505`), or the data changed meanwhile (`40001`, `409`) | `errors.conflict` |
 | `RateLimitFailure` | Too many attempts, e.g. asking for sign-in codes (`429`) | `errors.rate_limit` |
 | `ValidationFailure` | A use case rejected the input (its own key, e.g. `validation.title_required`), or a database rule did (`23514`, `23502`, `22P02`, `22023`: `validation.invalid`) | its own key |
-| `ServerFailure` | Any other database, storage or RPC error | `errors.server` |
+| `UploadFailure` | A file didn't reach storage (`AppUploadException` from `AppStorageUpload.upload()`): an unsupported type, too large (`413`), or refused (e.g. `400` "Invalid key") | `errors.upload`, `errors.upload_too_large`, `errors.upload_unsupported_type` |
+| `ServerFailure` | Any other database, storage, Edge Function (`5xx`) or RPC error | `errors.server` |
 | `UnknownFailure` | Anything else | `errors.unknown` |
 
 **The RPCs and the table disagree today.** Every RPC raises its rules (`'Only the project owner can accept offers'`, `'The offer amount changed to %; review it again'`, …) as Postgres `P0001` with an English message and no code, so all of them reach the app as `ServerFailure`. The fix is a migration that gives them codes: `42501` when the caller may not do it, `P0002` when the row is not found, `40001` when the data changed meanwhile, `22023` when an argument is invalid. The app already maps those codes, so it needs no change then. Never parse the message text instead.

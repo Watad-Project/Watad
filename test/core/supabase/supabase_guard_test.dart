@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:watad/core/error/failure.dart';
 import 'package:watad/core/error/result.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/core/supabase/supabase_guard.dart';
 
 /// What package:http throws when there is no connection. The app may not
@@ -98,6 +99,43 @@ void main() {
       ),
       isA<PermissionFailure>(),
     );
+  });
+
+  test('a failed upload is an upload failure with its own message', () async {
+    final cases = {
+      AppUploadProblem.rejected: 'errors.upload',
+      AppUploadProblem.tooLarge: 'errors.upload_too_large',
+      AppUploadProblem.unsupportedType: 'errors.upload_unsupported_type',
+    };
+    for (final MapEntry(key: problem, value: messageKey) in cases.entries) {
+      expect(
+        await _failureFor(AppUploadException(problem)),
+        isA<UploadFailure>().having(
+          (f) => f.messageKey,
+          'messageKey',
+          messageKey,
+        ),
+      );
+    }
+  });
+
+  test('Edge Function errors by status', () async {
+    final cases = <int, Matcher>{
+      0: isA<NetworkFailure>(),
+      401: isA<AuthFailure>(),
+      403: isA<PermissionFailure>(),
+      404: isA<NotFoundFailure>(),
+      429: isA<RateLimitFailure>(),
+      500: isA<ServerFailure>(),
+      502: isA<ServerFailure>(),
+    };
+    for (final MapEntry(key: status, value: matcher) in cases.entries) {
+      expect(
+        await _failureFor(FunctionException(status: status)),
+        matcher,
+        reason: '$status',
+      );
+    }
   });
 
   test('no connection or a timeout is a network failure', () async {

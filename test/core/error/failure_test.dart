@@ -15,6 +15,9 @@ void main() {
     ValidationFailure('validation.invalid'),
     ServerFailure(),
     UnknownFailure(),
+    UploadFailure(),
+    UploadFailure(null, 'errors.upload_too_large'),
+    UploadFailure(null, 'errors.upload_unsupported_type'),
   ];
 
   for (final locale in AppLocalization.supportedLocales) {

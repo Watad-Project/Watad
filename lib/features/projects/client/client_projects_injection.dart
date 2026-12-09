@@ -19,6 +19,7 @@ import 'package:watad/features/projects/client/domain/usecases/client_get_task_u
 import 'package:watad/features/projects/client/domain/usecases/client_reject_task_update_use_case.dart';
 import 'package:watad/features/projects/client/domain/usecases/client_replace_deed_use_case.dart';
 import 'package:watad/features/projects/client/domain/usecases/client_set_task_status_use_case.dart';
+import 'package:watad/features/projects/client/domain/usecases/client_upload_deed_use_case.dart';
 import 'package:watad/features/projects/client/presentation/bloc/client_post_project_bloc.dart';
 import 'package:watad/features/projects/client/presentation/bloc/client_project_deed_bloc.dart';
 import 'package:watad/features/projects/client/presentation/bloc/client_project_offers_bloc.dart';
@@ -50,9 +51,13 @@ void registerClientProjectsDependencies(GetIt getIt) {
     ..registerLazySingleton<ClientCreateAddressUseCase>(
       () => ClientCreateAddressUseCase(getIt<ClientProjectsRepository>()),
     )
+    ..registerLazySingleton<ClientUploadDeedUseCase>(
+      () => ClientUploadDeedUseCase(getIt<ClientProjectsRepository>()),
+    )
     ..registerFactory<ClientPostProjectBloc>(() {
       return ClientPostProjectBloc(
         createProjectUseCase: getIt<ClientCreateProjectUseCase>(),
+        uploadDeedUseCase: getIt<ClientUploadDeedUseCase>(),
         getSavedAddressesUseCase: getIt<ClientGetSavedAddressesUseCase>(),
         createAddressUseCase: getIt<ClientCreateAddressUseCase>(),
       );

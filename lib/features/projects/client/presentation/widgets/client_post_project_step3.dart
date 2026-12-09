@@ -49,8 +49,12 @@ class ClientPostProjectStep3 extends StatelessWidget {
           const SizedBox(height: AppSpacing.xl),
           if (state.deedFileName != null || state.deedFilePath != null) ...[
             AppStatusCard(
-              key: const Key('client_post_project_deed_pending_notice'),
-              tone: AppTone.attention,
+              key: Key(
+                state.deedUploadFailed
+                    ? 'client_post_project_deed_upload_failed'
+                    : 'client_post_project_deed_pending_notice',
+              ),
+              tone: state.deedUploadFailed ? AppTone.danger : AppTone.attention,
               title: context.tr(
                 'projects.client.deed_selected_pending_title',
                 args: [
@@ -60,7 +64,9 @@ class ClientPostProjectStep3 extends StatelessWidget {
                 ],
               ),
               subtitle: context.tr(
-                'projects.client.deed_selected_pending_desc',
+                state.deedUploadFailed
+                    ? 'projects.client.deed_upload_failed_desc'
+                    : 'projects.client.deed_selected_pending_desc',
               ),
               action: AppButton(
                 key: const Key('client_post_project_deed_retry_button'),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:watad/core/components/buttons/app_button.dart';
 import 'package:watad/core/components/display/app_key_value_list.dart';
 import 'package:watad/core/components/display/app_photo_tile.dart';
 import 'package:watad/core/components/feedback/app_status_card.dart';
@@ -17,16 +18,36 @@ import 'package:watad/features/projects/client/presentation/bloc/client_post_pro
 /// The final review and publish step of the post-project flow.
 /// Displays summary data, photos, deed verification state, and allows publishing.
 class ClientPostProjectStepReview extends StatelessWidget {
-  const ClientPostProjectStepReview({super.key, required this.state});
+  const ClientPostProjectStepReview({
+    super.key,
+    required this.state,
+    this.onChangeDeed,
+  });
 
   final ClientPostProjectState state;
+
+  /// Picks another deed after an upload failed.
+  final VoidCallback? onChangeDeed;
+
+  /// The picked deed's name, for display only (never the storage key).
+  String get _deedName =>
+      state.deedFileName ??
+      state.deedFilePath?.split(RegExp(r'[\\/]')).last ??
+      '';
 
   String _deedStatusText(BuildContext context) {
     if (!state.requiresDeed) {
       return context.tr('projects.client.review_deed_not_required');
     }
+    if (state.deedUploadFailed) {
+      return context.tr('projects.client.review_deed_upload_failed');
+    }
+    // Picked, not uploaded yet: it goes to review only once it uploads.
     if (state.deedFileName != null || state.deedFilePath != null) {
-      return context.tr('projects.client.review_deed_under_review');
+      return context.tr(
+        'projects.client.review_deed_selected',
+        args: [_deedName],
+      );
     }
     return switch (state.deedStatus) {
       ClientDeedVerificationStatus.verified => context.tr(
@@ -124,7 +145,24 @@ class ClientPostProjectStepReview extends StatelessWidget {
               ),
             ),
           ],
+          if (state.requiresDeed && state.deedUploadFailed) ...[
+            const SizedBox(height: AppSpacing.lg),
+            AppStatusCard(
+              key: const Key('client_post_project_deed_upload_failed'),
+              tone: AppTone.danger,
+              title: context.tr('projects.client.deed_upload_failed_title'),
+              subtitle: context.tr('projects.client.deed_upload_failed_desc'),
+              action: onChangeDeed == null
+                  ? null
+                  : AppButton(
+                      key: const Key('client_post_project_deed_change_button'),
+                      label: context.tr('projects.client.deed_choose_another'),
+                      onPressed: onChangeDeed,
+                    ),
+            ),
+          ],
           if (state.requiresDeed &&
+              !state.deedUploadFailed &&
               state.deedStatus == ClientDeedVerificationStatus.underReview) ...[
             const SizedBox(height: AppSpacing.lg),
             AppStatusCard(

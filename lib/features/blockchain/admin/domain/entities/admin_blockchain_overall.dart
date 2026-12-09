@@ -18,7 +18,7 @@ enum AdminBlockchainOverall {
     AdminBlockchainSummary summary,
     AdminBlockchainHealth? health,
   ) {
-    if (summary.failed > 0 || health?.isReachable == false) return attention;
+    if (summary.failed > 0 || health?.isHealthy == false) return attention;
     if (summary.waiting > 0 || summary.retrying > 0) return syncing;
     return healthy;
   }
