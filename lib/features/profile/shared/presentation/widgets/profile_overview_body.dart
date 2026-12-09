@@ -17,14 +17,21 @@ import 'package:watad/features/profile/shared/presentation/widgets/profile_suspe
 
 /// The account tab of every role (GRA-59): the suspension banner, the
 /// header, the business part ([businessBuilder], for a contractor) and the
-/// menu. Pull to refresh reloads it; while it reloads, or when reloading
+/// menu ([isAdmin]: the admin's shorter one). Pull to refresh reloads it; while it reloads, or when reloading
 /// fails, what's on screen stays.
 class ProfileOverviewBody extends StatelessWidget {
-  const ProfileOverviewBody({this.businessBuilder, super.key});
+  const ProfileOverviewBody({
+    this.businessBuilder,
+    this.isAdmin = false,
+    super.key,
+  });
 
   /// Builds the part under the header for a business: «منشأتي» passes its
   /// business card. Null for the client's «حسابي».
   final Widget Function(MyProfileBusiness business)? businessBuilder;
+
+  /// The admin's «حسابي»: no rating, and only the rows an admin uses.
+  final bool isAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +61,7 @@ class ProfileOverviewBody extends StatelessWidget {
             key: const ValueKey('profile'),
             overview: overview,
             businessBuilder: businessBuilder,
+            isAdmin: isAdmin,
           ),
           ProfileOverviewState(
             status: ProfileOverviewStatus.failure,
@@ -75,11 +83,13 @@ class _ProfileOverviewContent extends StatelessWidget {
   const _ProfileOverviewContent({
     required this.overview,
     this.businessBuilder,
+    this.isAdmin = false,
     super.key,
   });
 
   final ProfileOverview overview;
   final Widget Function(MyProfileBusiness business)? businessBuilder;
+  final bool isAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +111,10 @@ class _ProfileOverviewContent extends StatelessWidget {
             ProfileSuspensionBanner(reason: profile.suspensionReason),
             const SizedBox(height: AppSpacing.md),
           ],
-          ProfileHeader(profile: profile, rating: overview.rating),
+          ProfileHeader(
+            profile: profile,
+            rating: isAdmin ? null : overview.rating,
+          ),
           if (business != null && buildBusiness != null) ...[
             const SizedBox(height: AppSpacing.lg),
             buildBusiness(business),
@@ -110,6 +123,7 @@ class _ProfileOverviewContent extends StatelessWidget {
           ProfileMenu(
             userId: profile.id,
             isSuspended: profile.isSuspended,
+            isAdmin: isAdmin,
             onEditProfile: () => _editProfile(context),
           ),
         ],

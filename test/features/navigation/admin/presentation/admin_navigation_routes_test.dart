@@ -12,6 +12,7 @@ import '../../../../helpers/fake_admin_dashboard_repository.dart';
 import '../../../../helpers/fake_admin_reports_repository.dart';
 import '../../../../helpers/fake_admin_review_repository.dart';
 import '../../../../helpers/fake_app_session.dart';
+import '../../../../helpers/fake_profile_repository.dart';
 import '../../../../helpers/fake_splash_repository.dart';
 import '../../../../helpers/pump_router.dart';
 
@@ -21,6 +22,7 @@ void main() {
     // it sets its tab's routeName (AdminNavigationPage.tabs).
     registerFakeAdminBlockchain(FakeAdminBlockchainRepository());
     registerFakeAdminDashboard(FakeAdminDashboardRepository());
+    registerFakeAdminProfile();
     registerFakeAdminReports(FakeAdminReportsRepository());
     registerFakeAdminReview(FakeAdminReviewRepository());
     //

@@ -19,6 +19,7 @@ import 'package:watad/features/onboarding/contractor/contractor_onboarding_injec
 import 'package:watad/features/onboarding/shared/onboarding_injection.dart';
 import 'package:watad/features/payments/client/client_payments_injection.dart';
 import 'package:watad/features/payments/contractor/contractor_payments_injection.dart';
+import 'package:watad/features/profile/admin/admin_profile_injection.dart';
 import 'package:watad/features/profile/client/client_profile_injection.dart';
 import 'package:watad/features/profile/contractor/contractor_profile_injection.dart';
 import 'package:watad/features/profile/shared/profile_injection.dart';
@@ -52,6 +53,7 @@ void configureDependencies() {
   registerAdminBlockchainDependencies(getIt);
   registerAdminDashboardDependencies(getIt);
   registerAdminMarketplaceDependencies(getIt);
+  registerAdminProfileDependencies(getIt);
   registerAdminReportsDependencies(getIt);
   registerAdminReviewDependencies(getIt);
   registerAdminUsersDependencies(getIt);

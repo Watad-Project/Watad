@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:watad/core/router/routes/admin_blockchain_routes.dart';
 import 'package:watad/core/router/routes/admin_dashboard_routes.dart';
+import 'package:watad/core/router/routes/admin_profile_routes.dart';
 import 'package:watad/core/router/routes/admin_reports_routes.dart';
 import 'package:watad/core/router/routes/admin_review_routes.dart';
 import 'package:watad/features/navigation/shared/presentation/widgets/navigation_shell.dart';
@@ -43,7 +44,12 @@ class AdminNavigationPage extends StatelessWidget {
       selectedIcon: Icons.hub,
       routeName: AdminBlockchainRoutes.blockchainName,
     ),
-    NavigationTab.placeholder(),
+    NavigationTab(
+      labelKey: 'profile.admin.tab',
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person,
+      routeName: AdminProfileRoutes.profileName,
+    ),
   ];
 
   /// Builds each tab's screen; the route takes them from getIt.

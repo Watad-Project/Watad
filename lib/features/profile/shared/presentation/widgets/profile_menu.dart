@@ -19,10 +19,15 @@ import 'package:watad/core/theme/app_spacing.dart';
 /// my saved addresses, my orders (GRA-69), my listings (GRA-70), my sales
 /// (GRA-71), help and support (GRA-63) and settings (GRA-62). A row whose
 /// screen isn't built yet would be grayed out with «قريبًا».
+///
+/// The admin ([isAdmin]) gets only editing their profile and the settings:
+/// they have no public profile, addresses or marketplace activity, and they
+/// answer the reports instead of sending them.
 class ProfileMenu extends StatelessWidget {
   const ProfileMenu({
     required this.userId,
     required this.isSuspended,
+    this.isAdmin = false,
     this.onEditProfile,
     super.key,
   });
@@ -33,6 +38,9 @@ class ProfileMenu extends StatelessWidget {
   /// A suspended account can't edit its profile, so that row says why.
   final bool isSuspended;
 
+  /// The admin's shorter menu.
+  final bool isAdmin;
+
   /// Opens the edit profile page (GRA-60); null until it's built.
   final VoidCallback? onEditProfile;
 
@@ -42,29 +50,41 @@ class ProfileMenu extends StatelessWidget {
     final comingSoon = context.tr('profile.coming_soon');
     void showComingSoon() =>
         context.showSnackBar(context.tr('profile.coming_soon_message'));
+    final editRow = isSuspended
+        ? AppMenuRow(
+            key: const Key('profile_menu_edit'),
+            icon: Icons.edit_outlined,
+            label: context.tr('profile.menu.edit_profile'),
+            subtitle: context.tr('profile.suspended_edit_note'),
+            isMuted: true,
+          )
+        : AppMenuRow(
+            key: const Key('profile_menu_edit'),
+            icon: Icons.edit_outlined,
+            label: context.tr('profile.menu.edit_profile'),
+            tag: onEditProfile == null ? comingSoon : null,
+            isMuted: onEditProfile == null,
+            onTap: onEditProfile ?? showComingSoon,
+          );
+    final settingsRow = AppMenuRow(
+      key: const Key('profile_menu_settings'),
+      icon: Icons.settings_outlined,
+      label: context.tr('profile.menu.settings'),
+      onTap: () => context.pushNamed(SettingsRoutes.settingsName),
+    );
+    if (isAdmin) {
+      return _ProfileMenuSection(
+        title: context.tr('profile.menu.account'),
+        rows: [editRow, settingsRow],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _ProfileMenuSection(
           title: context.tr('profile.menu.account'),
           rows: [
-            if (isSuspended)
-              AppMenuRow(
-                key: const Key('profile_menu_edit'),
-                icon: Icons.edit_outlined,
-                label: context.tr('profile.menu.edit_profile'),
-                subtitle: context.tr('profile.suspended_edit_note'),
-                isMuted: true,
-              )
-            else
-              AppMenuRow(
-                key: const Key('profile_menu_edit'),
-                icon: Icons.edit_outlined,
-                label: context.tr('profile.menu.edit_profile'),
-                tag: onEditProfile == null ? comingSoon : null,
-                isMuted: onEditProfile == null,
-                onTap: onEditProfile ?? showComingSoon,
-              ),
+            editRow,
             AppMenuRow(
               key: const Key('profile_menu_public_profile'),
               icon: Icons.badge_outlined,
@@ -119,12 +139,7 @@ class ProfileMenu extends StatelessWidget {
               label: context.tr('profile.menu.help'),
               onTap: () => context.pushNamed(SupportRoutes.supportReportsName),
             ),
-            AppMenuRow(
-              key: const Key('profile_menu_settings'),
-              icon: Icons.settings_outlined,
-              label: context.tr('profile.menu.settings'),
-              onTap: () => context.pushNamed(SettingsRoutes.settingsName),
-            ),
+            settingsRow,
           ],
         ),
       ],
