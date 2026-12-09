@@ -84,9 +84,9 @@
     "confirm": "Confirm receipt",
     "reject": "Reject transfer",
     "confirm_title": "Confirm you received it?",
-    "confirm_message": "Make sure {} reached your account. Once confirmed, the payment is recorded as paid and this can't be undone.",
+    "confirm_message": "Make sure {} reached your account. This can't be undone.",
     "reject_title": "Reject the transfer?",
-    "reject_message": "Tell the client why, for example the money didn't arrive or doesn't match the receipt. The task goes back to awaiting payment so they can transfer again.",
+    "reject_message": "Tell the client why, so they can transfer again.",
     "reject_reason": "Reason for rejecting",
     "transfer_confirmed": "Payment confirmed as received",
     "transfer_rejected": "Transfer rejected; the client was told why",
@@ -94,7 +94,9 @@
     "pending_total": "Awaiting your confirmation",
     "no_transfers": "The client hasn't sent any transfer yet",
     "section_pending": "Awaiting your confirmation",
-    "section_decided": "Earlier"
+    "section_decided": "Earlier",
+    "confirm_short": "Confirm",
+    "reject_short": "Reject"
   },
   "receipt": "Transfer receipt",
   "receipt_missing": "The receipt couldn't be opened. Pull down to refresh the page.",

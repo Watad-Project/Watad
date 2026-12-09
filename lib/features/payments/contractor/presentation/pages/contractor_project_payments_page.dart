@@ -157,7 +157,7 @@ class ContractorProjectPaymentsPage extends StatelessWidget {
         'payments.contractor.confirm_message',
         args: [AppMoneyText.format(context, transfer.amount)],
       ),
-      confirmLabel: context.tr('payments.contractor.confirm'),
+      confirmLabel: context.tr('payments.contractor.confirm_short'),
     );
     if (answer == null) return;
     bloc.add(ContractorProjectPaymentsConfirmed(transfer.id));
@@ -172,7 +172,7 @@ class ContractorProjectPaymentsPage extends StatelessWidget {
       context,
       title: context.tr('payments.contractor.reject_title'),
       message: context.tr('payments.contractor.reject_message'),
-      confirmLabel: context.tr('payments.contractor.reject'),
+      confirmLabel: context.tr('payments.contractor.reject_short'),
       reasonLabel: context.tr('payments.contractor.reject_reason'),
     );
     if (reason == null || reason.isEmpty) return;

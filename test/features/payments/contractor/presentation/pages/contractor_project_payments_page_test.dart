@@ -141,7 +141,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(Dialog),
-        matching: find.widgetWithText(AppButton, 'تأكيد الاستلام'),
+        matching: find.widgetWithText(AppButton, 'تأكيد'),
       ),
     );
     await tester.pumpAndSettle();
@@ -166,7 +166,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(Dialog),
-        matching: find.widgetWithText(AppButton, 'رفض التحويل'),
+        matching: find.widgetWithText(AppButton, 'رفض'),
       ),
     );
     await tester.pumpAndSettle();
@@ -185,7 +185,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(Dialog),
-        matching: find.widgetWithText(AppButton, 'تأكيد الاستلام'),
+        matching: find.widgetWithText(AppButton, 'تأكيد'),
       ),
     );
     await tester.pumpAndSettle();
