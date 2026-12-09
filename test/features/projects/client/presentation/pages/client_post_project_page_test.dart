@@ -5,14 +5,19 @@ import 'package:watad/core/components/buttons/app_button.dart';
 import 'package:watad/core/components/feedback/app_status_card.dart';
 import 'package:watad/core/components/inputs/app_text_field.dart';
 import 'package:watad/core/components/inputs/app_upload_zone.dart';
+import 'package:watad/core/error/failure.dart';
+import 'package:watad/core/error/result.dart';
 import 'package:watad/core/localization/app_localization.dart';
 import 'package:watad/core/utils/money.dart';
 import 'package:watad/features/projects/client/domain/entities/client_deed_verification_status.dart';
 import 'package:watad/features/projects/client/domain/entities/client_project_type.dart';
 import 'package:watad/features/projects/client/domain/entities/client_saved_address.dart';
+import 'package:watad/features/projects/client/domain/usecases/client_create_project_use_case.dart';
+import 'package:watad/features/projects/client/domain/usecases/client_upload_deed_use_case.dart';
 import 'package:watad/features/projects/client/presentation/bloc/client_post_project_bloc.dart';
 import 'package:watad/features/projects/client/presentation/pages/client_post_project_page.dart';
 
+import '../../../../../helpers/fake_client_projects_repository.dart';
 import '../../../../../helpers/pump_component.dart';
 
 const _testAddress = ClientSavedAddress(
@@ -474,8 +479,51 @@ void main() {
       expect(find.text('الخطوة 3 من 3'), findsOneWidget);
       expect(find.text('تأسيس منزل'), findsOneWidget);
       expect(find.text('300000 — 600000 ر.س'), findsOneWidget);
-      expect(find.text('قيد مراجعة الصك'), findsOneWidget);
+      // Picked, not uploaded: not under review yet.
+      expect(find.text('قيد مراجعة الصك'), findsNothing);
+      expect(find.text('deed.pdf · يُرسل للمراجعة بعد رفعه'), findsOneWidget);
       expect(find.text('نشر المشروع'), findsOneWidget);
+    });
+
+    testWidgets('a deed that fails to upload is not shown as under review', (
+      tester,
+    ) async {
+      final repo = FakeClientProjectsRepository()
+        ..uploadDeedResult = const Failed(UploadFailure());
+      final bloc =
+          ClientPostProjectBloc(
+              createProjectUseCase: ClientCreateProjectUseCase(repo),
+              uploadDeedUseCase: ClientUploadDeedUseCase(repo),
+            )
+            ..add(
+              const ClientPostProjectTypeSelected(ClientProjectType.newHouse),
+            )
+            ..add(const ClientPostProjectScopeChanged('Build modern villa'))
+            ..add(const ClientPostProjectLocationChanged('الرياض · حي المروج'))
+            ..add(
+              const ClientPostProjectDeedSelected(
+                filePath: '/tmp/\u200E\u2068صك تجريبي\u2069.pdf',
+                fileName: '\u200E\u2068صك تجريبي\u2069.pdf',
+              ),
+            )
+            ..add(const ClientPostProjectStepAdvanced())
+            ..add(const ClientPostProjectStepAdvanced()); // review
+
+      await pumpLocalizedApp(tester, buildPage(bloc: bloc));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('نشر المشروع'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('تعذّر رفع الملف. جرّب ملفًا آخر.'), findsOneWidget);
+      expect(find.text('حدث خطأ من جهتنا. حاول لاحقًا.'), findsNothing);
+      expect(find.text('قيد مراجعة الصك'), findsNothing);
+      expect(
+        find.byKey(const Key('client_post_project_deed_upload_failed')),
+        findsOneWidget,
+      );
+      expect(find.text('اختيار ملف آخر'), findsOneWidget);
+      expect(find.text('تم نشر المشروع بنجاح'), findsNothing);
     });
 
     testWidgets('renders English strings for review step', (tester) async {

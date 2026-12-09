@@ -20,6 +20,10 @@ class ClientProjectsRepositoryImpl implements ClientProjectsRepository {
   final ClientProjectsRemoteDataSource _remote;
 
   @override
+  Future<Result<String>> uploadDeed(String filePath) =>
+      guardSupabaseCall(() => _remote.uploadDeedDocument(filePath: filePath));
+
+  @override
   Future<Result<void>> createProject(ClientNewProject project) =>
       guardSupabaseCall(() => _remote.createProject(project));
 

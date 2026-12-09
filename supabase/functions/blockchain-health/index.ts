@@ -1,92 +1,75 @@
-// blockchain-health: does the blockchain answer? For the admin's blockchain
-// monitor (GRA-53). It asks the Fabric REST API's `GET /health`, the same
-// endpoint blockchain-sync's check uses, and times the answer.
-//
-// POST {}  (no body needed)
-// 200  { reachable, http_status, latency_ms, checked_at, details, error }
-//        reachable    true when the API answered 200
-//        http_status  the API's status, or null when it didn't answer
-//        latency_ms   how long the answer took, or null when it didn't answer
-//        checked_at   when this check ran (ISO 8601, UTC)
-//        details      the API's JSON answer (node details, if it gives them),
-//                     or null
-//        error        null, "timeout", "unreachable" or "bad_status"
-// 401  { error: "unauthorized" }    signed-in users only
-// 403  { error: "forbidden" }       admins only (v_my_profile.is_admin)
-// 500  { error: "not_configured" }  the blockchain secrets are missing
-//
-// The API's address and key (BLOCKCHAIN_API_URL, BLOCKCHAIN_API_KEY) are
-// server secrets, shared with blockchain-sync: the app never sees them
-// (AGENTS.md golden rules 1 and 2). Deployed with verify_jwt off; the
-// function checks the caller's session itself (ARCHITECTURE.md §6).
+// Edge Function `blockchain-health`: the admin app's "Check now" button.
+// Admin only. Read-only: asks the blockchain REST API for its health and returns it. Writes nothing.
+// Same answer shape as `blockchain-sync` with {"check": true}:
+//   { check: 'ok' | 'failed', blockchainHttpStatus, blockchain, error? }
+// Secrets (already set for blockchain-sync): BLOCKCHAIN_API_URL, BLOCKCHAIN_API_KEY.
 
-import { createClient } from "jsr:@supabase/supabase-js@2";
+const CHAIN_TIMEOUT_MS = 25_000;
+const DB_TIMEOUT_MS = 10_000;
 
-const json = (body: unknown, status = 200) => Response.json(body, { status });
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-/** How long the API may take before it counts as not answering. */
-const TIMEOUT_MS = 10000;
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (req.method !== 'POST' && req.method !== 'GET') return json({ error: 'use POST' }, 405);
 
-Deno.serve(async (req: Request) => {
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-
-  // Only a signed-in admin may look at the blockchain.
-  const authorization = req.headers.get("Authorization") ?? "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
-  if (!token) return json({ error: "unauthorized" }, 401);
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { Authorization: authorization } } },
-  );
-  const { data: user, error: userError } = await supabase.auth.getUser(token);
-  if (userError || !user.user) return json({ error: "unauthorized" }, 401);
-  const { data: profile } = await supabase
-    .from("v_my_profile")
-    .select("is_admin")
-    .maybeSingle();
-  if (profile?.is_admin !== true) return json({ error: "forbidden" }, 403);
-
-  const url = (Deno.env.get("BLOCKCHAIN_API_URL") ?? "").replace(/\/+$/, "");
-  const key = Deno.env.get("BLOCKCHAIN_API_KEY") ?? "";
-  if (!url || !key) return json({ error: "not_configured" }, 500);
-
-  const checkedAt = new Date().toISOString();
-  const started = performance.now();
-  let res: Response;
-  try {
-    res = await fetch(`${url}/health`, {
-      headers: { Authorization: `Bearer ${key}`, "X-Org": "platform" },
-      redirect: "error",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch (e) {
-    const timedOut = e instanceof DOMException && e.name === "TimeoutError";
-    return json({
-      reachable: false,
-      http_status: null,
-      latency_ms: null,
-      checked_at: checkedAt,
-      details: null,
-      error: timedOut ? "timeout" : "unreachable",
-    });
+  const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const chainUrl = (Deno.env.get('BLOCKCHAIN_API_URL') ?? '').replace(/\/+$/, '');
+  const chainKey = Deno.env.get('BLOCKCHAIN_API_KEY') ?? '';
+  if (!supabaseUrl || !serviceKey || !chainUrl || !chainKey) {
+    return json({ check: 'failed', error: 'not configured: set BLOCKCHAIN_API_URL and BLOCKCHAIN_API_KEY' }, 500);
   }
-  const latencyMs = Math.round(performance.now() - started);
 
-  let details: unknown = null;
+  // ---- who is calling? must be a signed-in, active admin
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token) return json({ error: 'sign in required' }, 401);
+  let userId = '';
   try {
-    const answer = await res.json();
-    if (typeof answer === "object" && answer !== null) details = answer;
+    const r = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(DB_TIMEOUT_MS),
+    });
+    if (!r.ok) return json({ error: 'sign in required' }, 401);
+    userId = (await r.json())?.id ?? '';
   } catch {
-    // No JSON body.
+    return json({ error: 'could not verify the session' }, 502);
   }
-  const reachable = res.status === 200;
-  return json({
-    reachable,
-    http_status: res.status,
-    latency_ms: latencyMs,
-    checked_at: checkedAt,
-    details,
-    error: reachable ? null : "bad_status",
-  });
+  if (!userId) return json({ error: 'sign in required' }, 401);
+
+  try {
+    const r = await fetch(
+      `${supabaseUrl}/rest/v1/users?id=eq.${encodeURIComponent(userId)}&select=role,deleted_at`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }, signal: AbortSignal.timeout(DB_TIMEOUT_MS) },
+    );
+    const rows = r.ok ? await r.json() : [];
+    const u = Array.isArray(rows) ? rows[0] : null;
+    if (!u || u.role !== 'admin' || u.deleted_at) return json({ error: 'admins only' }, 403);
+  } catch {
+    return json({ error: 'could not verify the role' }, 502);
+  }
+
+  // ---- ask the blockchain server for its health (read only)
+  try {
+    const res = await fetch(`${chainUrl}/health`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${chainKey}`, 'X-Org': 'platform' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(CHAIN_TIMEOUT_MS),
+    });
+    let payload: unknown = null;
+    try { payload = await res.json(); } catch { /* no body */ }
+    return json(
+      { check: res.status === 200 ? 'ok' : 'failed', blockchainHttpStatus: res.status, blockchain: payload },
+      res.status === 200 ? 200 : 502,
+    );
+  } catch {
+    return json({ check: 'failed', error: 'the blockchain server is not reachable' }, 502);
+  }
 });

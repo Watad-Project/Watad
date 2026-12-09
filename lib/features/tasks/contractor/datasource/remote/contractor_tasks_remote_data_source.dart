@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/features/tasks/contractor/datasource/models/contractor_project_task_model.dart';
 import 'package:watad/features/tasks/contractor/datasource/models/contractor_task_project_model.dart';
 import 'package:watad/features/tasks/contractor/datasource/models/contractor_task_update_model.dart';
@@ -95,17 +96,17 @@ class ContractorTasksRemoteDataSourceImpl
         throw const AuthException('Not authenticated');
       }
       final bucket = _client.storage.from('task-evidence');
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      for (var i = 0; i < params.photos.length; i++) {
-        final photo = params.photos[i];
-        final cleanName = _sanitizeFileName(photo.fileName, fallbackIndex: i);
-        final path = '$userId/${timestamp}_${i}_$cleanName';
-        await bucket.uploadBinary(
-          path,
-          photo.bytes,
-          fileOptions: FileOptions(contentType: _contentType(cleanName)),
+      for (final photo in params.photos) {
+        // <taker id>/<new name>: never the picked file's own name.
+        photoPaths.add(
+          await AppStorageUpload.upload(
+            bucket,
+            folder: userId,
+            bytes: photo.bytes,
+            fileName: photo.fileName,
+            types: AppUploadType.images,
+          ),
         );
-        photoPaths.add(path);
       }
     }
 
@@ -226,19 +227,5 @@ class ContractorTasksRemoteDataSourceImpl
     final m = date.month.toString().padLeft(2, '0');
     final d = date.day.toString().padLeft(2, '0');
     return '$y-$m-$d';
-  }
-
-  static String _sanitizeFileName(String name, {required int fallbackIndex}) {
-    final sanitized = name.replaceAll(RegExp('[^a-zA-Z0-9._-]'), '_');
-    return sanitized.isEmpty ? 'evidence_$fallbackIndex.jpg' : sanitized;
-  }
-
-  static String _contentType(String fileName) {
-    final ext = fileName.split('.').last.toLowerCase();
-    return switch (ext) {
-      'png' => 'image/png',
-      'webp' => 'image/webp',
-      _ => 'image/jpeg',
-    };
   }
 }

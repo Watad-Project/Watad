@@ -9,6 +9,7 @@ import 'package:watad/features/projects/client/domain/entities/client_saved_addr
 import 'package:watad/features/projects/client/domain/usecases/client_create_address_use_case.dart';
 import 'package:watad/features/projects/client/domain/usecases/client_create_project_use_case.dart';
 import 'package:watad/features/projects/client/domain/usecases/client_get_saved_addresses_use_case.dart';
+import 'package:watad/features/projects/client/domain/usecases/client_upload_deed_use_case.dart';
 
 part 'client_post_project_event.dart';
 part 'client_post_project_state.dart';
@@ -19,6 +20,7 @@ class ClientPostProjectBloc
     this.createProjectUseCase,
     this.getSavedAddressesUseCase,
     this.createAddressUseCase,
+    this.uploadDeedUseCase,
   }) : super(const ClientPostProjectState()) {
     on<ClientPostProjectTypeSelected>(_onTypeSelected);
     on<ClientPostProjectScopeChanged>(_onScopeChanged);
@@ -45,6 +47,7 @@ class ClientPostProjectBloc
   final ClientCreateProjectUseCase? createProjectUseCase;
   final ClientGetSavedAddressesUseCase? getSavedAddressesUseCase;
   final ClientCreateAddressUseCase? createAddressUseCase;
+  final ClientUploadDeedUseCase? uploadDeedUseCase;
 
   void _onTypeSelected(
     ClientPostProjectTypeSelected event,
@@ -205,6 +208,7 @@ class ClientPostProjectBloc
         deedFileName: event.fileName,
         deedStatus: ClientDeedVerificationStatus.none,
         clearDeed: false,
+        clearUploadedDeed: true,
       ),
     );
   }
@@ -228,6 +232,7 @@ class ClientPostProjectBloc
     emit(
       state.copyWith(
         clearDeed: true,
+        clearUploadedDeed: true,
         deedStatus: ClientDeedVerificationStatus.none,
       ),
     );
@@ -297,6 +302,33 @@ class ClientPostProjectBloc
         ? state.scopeOfWork.split('\n').first.trim()
         : typeName;
 
+    // The deed first: when it doesn't upload, the project isn't saved, and
+    // the deed isn't shown as under review. Kept once uploaded, so a retry
+    // after another failure doesn't upload it again.
+    var deedStoragePath = state.uploadedDeedPath;
+    final deedFilePath = state.deedFilePath;
+    if (state.requiresDeed &&
+        deedStoragePath == null &&
+        deedFilePath != null &&
+        deedFilePath.isNotEmpty &&
+        uploadDeedUseCase != null) {
+      final upload = await uploadDeedUseCase!(deedFilePath);
+      switch (upload) {
+        case Success(:final data):
+          deedStoragePath = data;
+          emit(state.copyWith(uploadedDeedPath: data, deedUploadFailed: false));
+        case Failed(:final failure):
+          emit(
+            state.copyWith(
+              status: ClientPostProjectStatus.failure,
+              failure: failure,
+              deedUploadFailed: true,
+            ),
+          );
+          return;
+      }
+    }
+
     final result = await createProjectUseCase!(
       ClientNewProject(
         title: title,
@@ -307,7 +339,7 @@ class ClientPostProjectBloc
         budget: state.settledBudget,
         publish: !state.requiresDeed,
         photos: state.photos,
-        deedFilePath: state.deedFilePath,
+        deedStoragePath: state.requiresDeed ? deedStoragePath : null,
       ),
     );
 

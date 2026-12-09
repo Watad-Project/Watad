@@ -74,6 +74,14 @@ class ClientPostProjectPage extends StatelessWidget {
     }
   }
 
+  /// Drops the picked deed and picks another one.
+  void _changeDeed(BuildContext context) {
+    context.read<ClientPostProjectBloc>().add(
+      const ClientPostProjectDeedRetry(),
+    );
+    (onPickDeed ?? _defaultPickDeed)(context);
+  }
+
   /// «التالي» on every step, and publishing on the review.
   String _nextButtonLabel(BuildContext context, ClientPostProjectState state) {
     return state.isReviewStep
@@ -180,15 +188,13 @@ class ClientPostProjectPage extends StatelessWidget {
                               state: state,
                               onUploadDeed: () =>
                                   (onPickDeed ?? _defaultPickDeed)(context),
-                              onRetryDeed: () {
-                                context.read<ClientPostProjectBloc>().add(
-                                  const ClientPostProjectDeedRetry(),
-                                );
-                                (onPickDeed ?? _defaultPickDeed)(context);
-                              },
+                              onRetryDeed: () => _changeDeed(context),
                             )
                           : ClientPostProjectStepReview(state: state),
-                    3 => ClientPostProjectStepReview(state: state),
+                    3 => ClientPostProjectStepReview(
+                      state: state,
+                      onChangeDeed: () => _changeDeed(context),
+                    ),
                     _ => const SizedBox.shrink(),
                   },
                 ),

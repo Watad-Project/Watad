@@ -34,15 +34,11 @@ void main() {
       );
     });
 
-    test('createProject throws FileSystemException when deed file does not exist on device', () async {
-      const project = ClientNewProject(
-        title: 'Villa Construction',
-        city: 'Riyadh',
-        deedFilePath: '/non/existent/path/deed_123.pdf',
-      );
-
+    test('uploadDeedDocument throws FileSystemException when deed file does not exist on device', () async {
       expect(
-        () => dataSource.createProject(project),
+        () => dataSource.uploadDeedDocument(
+          filePath: '/non/existent/path/deed_123.pdf',
+        ),
         throwsA(
           isA<FileSystemException>().having(
             (e) => e.message,

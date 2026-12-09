@@ -18,6 +18,7 @@ import 'package:watad/features/projects/client/domain/repositories/client_projec
 import 'package:watad/features/projects/client/domain/usecases/client_create_address_use_case.dart';
 import 'package:watad/features/projects/client/domain/usecases/client_create_project_use_case.dart';
 import 'package:watad/features/projects/client/domain/usecases/client_get_saved_addresses_use_case.dart';
+import 'package:watad/features/projects/client/domain/usecases/client_upload_deed_use_case.dart';
 import 'package:watad/features/projects/client/presentation/bloc/client_post_project_bloc.dart';
 
 void main() {
@@ -332,6 +333,103 @@ void main() {
       },
     );
 
+    group('deed upload before publishing', () {
+      ClientPostProjectBloc deedBloc(_FakeClientProjectsRepository repo) {
+        final bloc = ClientPostProjectBloc(
+          createProjectUseCase: ClientCreateProjectUseCase(repo),
+          uploadDeedUseCase: ClientUploadDeedUseCase(repo),
+        );
+        bloc
+          ..add(const ClientPostProjectTypeSelected(ClientProjectType.newHouse))
+          ..add(const ClientPostProjectScopeChanged('Build a villa'))
+          ..add(const ClientPostProjectLocationChanged('Riyadh · An-Narjis'))
+          ..add(
+            const ClientPostProjectDeedSelected(
+              filePath: '/tmp/picked/\u200E\u2068صك تجريبي\u2069.pdf',
+              fileName: '\u200E\u2068صك تجريبي\u2069.pdf',
+            ),
+          );
+        return bloc;
+      }
+
+      test('a failed deed upload stops before the project is saved', () async {
+        final repo = _FakeClientProjectsRepository()
+          ..uploadDeedResult = const Failed(UploadFailure());
+        final bloc = deedBloc(repo)..add(const ClientPostProjectSubmitted());
+
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            predicate<ClientPostProjectState>(
+              (s) =>
+                  s.status == ClientPostProjectStatus.failure &&
+                  s.failure is UploadFailure &&
+                  s.failure?.messageKey == 'errors.upload' &&
+                  s.deedUploadFailed &&
+                  s.uploadedDeedPath == null,
+            ),
+          ),
+        );
+        expect(repo.createdProject, isNull);
+        expect(repo.uploadedDeeds, [
+          '/tmp/picked/\u200E\u2068صك تجريبي\u2069.pdf',
+        ]);
+
+        await bloc.close();
+      });
+
+      test('an uploaded deed goes with the project', () async {
+        final repo = _FakeClientProjectsRepository()
+          ..uploadDeedResult = const Success('user_1/1765280000000_ab12.pdf');
+        final bloc = deedBloc(repo)..add(const ClientPostProjectSubmitted());
+
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            predicate<ClientPostProjectState>(
+              (s) => s.status == ClientPostProjectStatus.success,
+            ),
+          ),
+        );
+        expect(
+          repo.createdProject?.deedStoragePath,
+          'user_1/1765280000000_ab12.pdf',
+        );
+        expect(repo.createdProject?.publish, isFalse);
+
+        await bloc.close();
+      });
+
+      test('picking another deed clears the failed upload', () async {
+        final repo = _FakeClientProjectsRepository()
+          ..uploadDeedResult = const Failed(UploadFailure());
+        final bloc = deedBloc(repo)..add(const ClientPostProjectSubmitted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            predicate<ClientPostProjectState>((s) => s.deedUploadFailed),
+          ),
+        );
+
+        bloc.add(
+          const ClientPostProjectDeedSelected(
+            filePath: '/tmp/picked/deed.pdf',
+            fileName: 'deed.pdf',
+          ),
+        );
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            predicate<ClientPostProjectState>(
+              (s) => !s.deedUploadFailed && s.deedFileName == 'deed.pdf',
+            ),
+          ),
+        );
+
+        await bloc.close();
+      });
+    });
+
     test('loads saved addresses on init and selects the first one', () async {
       final repo = _FakeClientProjectsRepository();
       const testAddr = ClientSavedAddress(
@@ -480,6 +578,9 @@ void main() {
 
 class _FakeClientProjectsRepository implements ClientProjectsRepository {
   Result<void> result = const Success(null);
+  Result<String> uploadDeedResult = const Success('user_1/1_ab.pdf');
+  final List<String> uploadedDeeds = [];
+  ClientNewProject? createdProject;
   Result<List<ClientSavedAddress>> addressesResult = const Success([]);
   Result<ClientSavedAddress> createAddressResult = const Success(
     ClientSavedAddress(
@@ -495,7 +596,16 @@ class _FakeClientProjectsRepository implements ClientProjectsRepository {
   );
 
   @override
-  Future<Result<void>> createProject(ClientNewProject project) async => result;
+  Future<Result<String>> uploadDeed(String filePath) async {
+    uploadedDeeds.add(filePath);
+    return uploadDeedResult;
+  }
+
+  @override
+  Future<Result<void>> createProject(ClientNewProject project) async {
+    createdProject = project;
+    return result;
+  }
 
   @override
   Future<Result<List<ClientSavedAddress>>> getSavedAddresses() async =>

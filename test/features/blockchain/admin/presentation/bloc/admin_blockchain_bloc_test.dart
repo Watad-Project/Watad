@@ -31,7 +31,7 @@ void main() {
     expect(state.status, AdminBlockchainStatus.success);
     expect(state.overview!.projects.first.projectId, 'p-failed');
     expect(state.healthStatus, AdminBlockchainHealthStatus.success);
-    expect(state.health!.isReachable, isTrue);
+    expect(state.health!.isHealthy, isTrue);
     expect(repository.healthChecks, 1);
     // A project needs attention.
     expect(state.overall, AdminBlockchainOverall.attention);

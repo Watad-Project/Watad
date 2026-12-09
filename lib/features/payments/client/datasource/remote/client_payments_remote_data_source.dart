@@ -1,8 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/features/payments/client/datasource/models/client_bank_details_model.dart';
 import 'package:watad/features/payments/client/datasource/models/client_payment_task_model.dart';
 import 'package:watad/features/payments/client/domain/entities/client_receipt.dart';
-import 'package:watad/features/payments/client/domain/entities/client_receipt_type.dart';
 
 abstract interface class ClientPaymentsRemoteDataSource {
   /// The tasks of a project with their payment stages (`v_project_tasks`,
@@ -87,38 +87,19 @@ class ClientPaymentsRemoteDataSourceImpl
     String paymentId,
     ClientReceipt receipt,
   ) async {
-    final type = receipt.type;
-    if (type == null) {
-      throw ArgumentError.value(receipt.name, 'receipt', 'not a PDF/JPEG/PNG');
-    }
     // A new name for every upload: the bucket never replaces a file, and the
     // picked file's name may hold spaces or Arabic letters, which the path
     // rule of `bank_transfers.storage_path` refuses.
-    final path =
-        '$paymentId/receipt_${DateTime.now().microsecondsSinceEpoch}'
-        '.${_extensionOf(type)}';
-    await _client.storage
-        .from('bank-transfer-receipts')
-        .uploadBinary(
-          path,
-          receipt.bytes,
-          fileOptions: FileOptions(contentType: _contentTypeOf(type)),
-        );
+    final path = await AppStorageUpload.upload(
+      _client.storage.from('bank-transfer-receipts'),
+      folder: paymentId,
+      bytes: receipt.bytes,
+      fileName: receipt.name,
+      types: AppUploadType.documents,
+    );
     return _client.rpc<String>(
       'submit_bank_transfer',
       params: {'p_payment_id': paymentId, 'p_storage_path': path},
     );
   }
-
-  static String _extensionOf(ClientReceiptType type) => switch (type) {
-    ClientReceiptType.pdf => 'pdf',
-    ClientReceiptType.jpeg => 'jpg',
-    ClientReceiptType.png => 'png',
-  };
-
-  static String _contentTypeOf(ClientReceiptType type) => switch (type) {
-    ClientReceiptType.pdf => 'application/pdf',
-    ClientReceiptType.jpeg => 'image/jpeg',
-    ClientReceiptType.png => 'image/png',
-  };
 }

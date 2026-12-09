@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:watad/core/supabase/app_storage_upload.dart';
 import 'package:watad/features/chat/shared/datasource/models/chat_conversation_model.dart';
 import 'package:watad/features/chat/shared/datasource/models/chat_message_model.dart';
 import 'package:watad/features/chat/shared/datasource/models/chat_summary_model.dart';
@@ -52,8 +52,6 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
 
   /// How long a photo's signed URL works: long enough to read the chat.
   static const int _signedUrlSeconds = 60 * 60;
-
-  final Random _random = Random.secure();
 
   /// How often the unread total is read again: reading a chat lowers it,
   /// and that change isn't live (chat_members isn't in realtime).
@@ -287,17 +285,13 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
   }) async {
     // <chat id>/<file id>.<ext>: the only place the bucket and the message
     // take it (ARCHITECTURE.md §8).
-    final fileId =
-        '${DateTime.now().microsecondsSinceEpoch}'
-        '${_random.nextInt(1 << 32).toRadixString(16)}';
-    final path = '$chatId/$fileId.${photo.extension}';
-    await _client.storage
-        .from('chat-attachments')
-        .uploadBinary(
-          path,
-          Uint8List.fromList(photo.bytes),
-          fileOptions: FileOptions(contentType: photo.mimeType),
-        );
+    final path = await AppStorageUpload.upload(
+      _client.storage.from('chat-attachments'),
+      folder: chatId,
+      bytes: Uint8List.fromList(photo.bytes),
+      fileName: photo.name,
+      types: AppUploadType.images,
+    );
     await _client.from('messages').insert({
       'chat_id': chatId,
       'content': caption,
