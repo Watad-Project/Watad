@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:watad/core/components/buttons/app_button.dart';
 import 'package:watad/core/components/buttons/app_icon_button.dart';
+import 'package:watad/core/components/display/app_card.dart';
 import 'package:watad/core/components/display/app_money_text.dart';
 import 'package:watad/core/components/display/app_timeline.dart';
 import 'package:watad/core/components/display/app_verified_name.dart';
@@ -11,6 +12,7 @@ import 'package:watad/core/components/feedback/app_empty_view.dart';
 import 'package:watad/core/components/feedback/app_error_view.dart';
 import 'package:watad/core/components/feedback/app_snack_bar.dart';
 import 'package:watad/core/components/layout/app_action_bar.dart';
+import 'package:watad/core/components/layout/app_menu_row.dart';
 import 'package:watad/core/components/layout/app_top_bar.dart';
 import 'package:watad/core/enums/project_status.dart';
 import 'package:watad/core/router/routes/chat_routes.dart';
@@ -164,6 +166,19 @@ class ClientProjectTasksPage extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: AppSpacing.md),
+          // The transfers sent, their receipts and the contractor's answer
+          // (GRA-80).
+          AppCard(
+            padding: EdgeInsetsDirectional.zero,
+            child: AppMenuRow(
+              key: const Key('client_project_tasks_payments'),
+              icon: Icons.receipt_long_outlined,
+              label: context.tr('projects.client.payments'),
+              subtitle: context.tr('projects.client.payments_subtitle'),
+              onTap: () => _openPayments(context),
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           if (state.tasks.isEmpty)
             AppEmptyView(
@@ -209,6 +224,17 @@ class ClientProjectTasksPage extends StatelessWidget {
       );
     }
     // A decision there changes the tasks.
+    bloc.add(ClientProjectTasksFetched(projectId));
+  }
+
+  /// «المدفوعات»: a transfer the contractor decided meanwhile changes the
+  /// tasks' payments, so they're read again on the way back.
+  Future<void> _openPayments(BuildContext context) async {
+    final bloc = context.read<ClientProjectTasksBloc>();
+    await context.pushNamed(
+      ClientPaymentsRoutes.projectPaymentsName,
+      pathParameters: {'projectId': projectId},
+    );
     bloc.add(ClientProjectTasksFetched(projectId));
   }
 

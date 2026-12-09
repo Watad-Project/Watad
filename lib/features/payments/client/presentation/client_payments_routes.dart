@@ -5,8 +5,10 @@ import 'package:watad/core/router/routes/client_payments_routes.dart';
 import 'package:watad/features/payments/client/domain/entities/client_payment_selection.dart';
 import 'package:watad/features/payments/client/presentation/bloc/client_bank_transfer_bloc.dart';
 import 'package:watad/features/payments/client/presentation/bloc/client_new_payment_bloc.dart';
+import 'package:watad/features/payments/client/presentation/bloc/client_project_payments_bloc.dart';
 import 'package:watad/features/payments/client/presentation/pages/client_bank_transfer_page.dart';
 import 'package:watad/features/payments/client/presentation/pages/client_new_payment_page.dart';
+import 'package:watad/features/payments/client/presentation/pages/client_project_payments_page.dart';
 
 final List<RouteBase> clientPaymentsRoutes = [
   GoRoute(
@@ -42,6 +44,19 @@ final List<RouteBase> clientPaymentsRoutes = [
             getIt<ClientBankTransferBloc>()
               ..add(ClientBankTransferFetched(selection)),
         child: ClientBankTransferPage(selection: selection),
+      );
+    },
+  ),
+  GoRoute(
+    name: ClientPaymentsRoutes.projectPaymentsName,
+    path: ClientPaymentsRoutes.projectPaymentsPath,
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId']!;
+      return BlocProvider(
+        create: (_) =>
+            getIt<ClientProjectPaymentsBloc>()
+              ..add(ClientProjectPaymentsFetched(projectId)),
+        child: ClientProjectPaymentsPage(projectId: projectId),
       );
     },
   ),

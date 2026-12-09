@@ -6,6 +6,7 @@ import 'package:watad/features/payments/client/client_payments_injection.dart';
 import 'package:watad/features/payments/client/domain/entities/client_bank_details.dart';
 import 'package:watad/features/payments/client/domain/entities/client_payment_task.dart';
 import 'package:watad/features/payments/client/domain/entities/client_receipt.dart';
+import 'package:watad/features/payments/client/domain/entities/client_sent_transfer.dart';
 import 'package:watad/features/payments/client/domain/repositories/client_payments_repository.dart';
 
 /// A hand-written [ClientPaymentsRepository]: it answers with the results
@@ -13,6 +14,9 @@ import 'package:watad/features/payments/client/domain/repositories/client_paymen
 class FakeClientPaymentsRepository implements ClientPaymentsRepository {
   Result<List<ClientPaymentTask>> tasksResult = const Success([]);
   Result<ClientBankDetails?> bankDetailsResult = const Success(null);
+
+  /// The project's transfers, newest first (GRA-80).
+  Result<List<ClientSentTransfer>> transfersResult = const Success([]);
 
   /// The payment stages whose transfer fails, with why.
   final Map<String, Failure> failingPayments = {};
@@ -66,6 +70,11 @@ class FakeClientPaymentsRepository implements ClientPaymentsRepository {
     }
     return const Success(null);
   }
+
+  @override
+  Future<Result<List<ClientSentTransfer>>> getProjectTransfers(
+    String projectId,
+  ) async => transfersResult;
 }
 
 /// For tests that open the payments routes: the real registrations, with

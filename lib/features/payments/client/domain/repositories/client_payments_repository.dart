@@ -2,6 +2,7 @@ import 'package:watad/core/error/result.dart';
 import 'package:watad/features/payments/client/domain/entities/client_bank_details.dart';
 import 'package:watad/features/payments/client/domain/entities/client_payment_task.dart';
 import 'package:watad/features/payments/client/domain/entities/client_receipt.dart';
+import 'package:watad/features/payments/client/domain/entities/client_sent_transfer.dart';
 
 abstract interface class ClientPaymentsRepository {
   /// The tasks of one of the client's projects with their payment stages,
@@ -23,5 +24,11 @@ abstract interface class ClientPaymentsRepository {
   Future<Result<void>> submitBankTransfer(
     String paymentId,
     ClientReceipt receipt,
+  );
+
+  /// The bank transfers the client sent for one of their projects, newest
+  /// first, each with a link to its receipt (GRA-80).
+  Future<Result<List<ClientSentTransfer>>> getProjectTransfers(
+    String projectId,
   );
 }

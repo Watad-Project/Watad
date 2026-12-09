@@ -34,6 +34,12 @@ final class ContractorProjectTasksState {
   int get proposedCount =>
       tasks.where((task) => task.status == TaskStatus.proposed).length;
 
+  /// Count of tasks whose payment the client sent by bank transfer and that
+  /// wait for the contractor to confirm it (GRA-80).
+  int get awaitingConfirmationCount => tasks
+      .where((task) => task.paymentStatus == PaymentStatus.processing)
+      .length;
+
   /// Whether the summary line above the bottom action bar should be shown.
   bool get hasSummary => doneCount > 0 || proposedCount > 0;
 

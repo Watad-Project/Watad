@@ -28,10 +28,11 @@ abstract final class ContractorTaskLabels {
         icon: Icons.check,
         tone: AppTone.success,
       ),
+      // A transfer waits for the contractor to confirm it (GRA-80).
       PaymentStatus.processing => (
         key: 'tasks.contractor.status_approved_processing',
-        icon: Icons.check,
-        tone: AppTone.success,
+        icon: Icons.priority_high,
+        tone: AppTone.attention,
       ),
       PaymentStatus.pending => (
         key: 'tasks.contractor.status_approved_pending',

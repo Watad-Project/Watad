@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:watad/features/payments/contractor/datasource/models/contractor_bank_details_model.dart';
+import 'package:watad/features/payments/contractor/datasource/models/contractor_project_transfer_model.dart';
 import 'package:watad/features/payments/contractor/domain/entities/contractor_bank_details.dart';
 
 abstract interface class ContractorPaymentsRemoteDataSource {
@@ -13,6 +14,20 @@ abstract interface class ContractorPaymentsRemoteDataSource {
 
   /// Updates the signed-in contractor's row of `contractor_bank_details`.
   Future<void> updateBankDetails(ContractorBankDetails details);
+
+  /// The contractor's rows of `v_bank_transfers` (`my_role = 'payee'`) for
+  /// [projectId], newest first, each with its payment's description
+  /// (`v_project_payments`) and a signed link to its receipt in
+  /// `bank-transfer-receipts`.
+  Future<List<ContractorProjectTransferModel>> getProjectTransfers(
+    String projectId,
+  );
+
+  /// `confirm_bank_transfer(p_transfer_id)`.
+  Future<void> confirmTransfer(String transferId);
+
+  /// `reject_bank_transfer(p_transfer_id, p_reason)`.
+  Future<void> rejectTransfer(String transferId, String reason);
 }
 
 class ContractorPaymentsRemoteDataSourceImpl
@@ -20,6 +35,12 @@ class ContractorPaymentsRemoteDataSourceImpl
   const ContractorPaymentsRemoteDataSourceImpl(this._client);
 
   final SupabaseClient _client;
+
+  static const String _payeeRole = 'payee';
+
+  /// How long a receipt's link works: long enough to read it, short enough
+  /// that a link that leaves the app soon stops opening.
+  static const int _signedUrlSeconds = 60 * 60;
 
   @override
   Future<ContractorBankDetailsModel?> getMyBankDetails() async {
@@ -56,5 +77,70 @@ class ContractorPaymentsRemoteDataSourceImpl
           'iban': details.iban,
         })
         .eq('user_id', userId);
+  }
+
+  @override
+  Future<List<ContractorProjectTransferModel>> getProjectTransfers(
+    String projectId,
+  ) async {
+    final List<Map<String, dynamic>> rows = await _client
+        .from('v_bank_transfers')
+        .select(
+          'id, payment_id, stage_number, amount, storage_path, '
+          'bank_reference, status, rejection_reason, decided_at, created_at',
+        )
+        .eq('project_id', projectId)
+        .eq('my_role', _payeeRole)
+        .order('created_at', ascending: false);
+    if (rows.isEmpty) return const [];
+
+    // The task each payment is for: its description.
+    final List<Map<String, dynamic>> payments = await _client
+        .from('v_project_payments')
+        .select('id, description')
+        .eq('project_id', projectId)
+        .eq('my_role', _payeeRole);
+    final descriptions = {
+      for (final payment in payments)
+        payment['id'] as String: payment['description'] as String?,
+    };
+
+    // The receipts are private: each gets a short-lived signed link.
+    final paths = [for (final row in rows) row['storage_path'] as String];
+    final urls = <String, String>{};
+    final signed = await _client.storage
+        .from('bank-transfer-receipts')
+        .createSignedUrlsResult(paths, _signedUrlSeconds);
+    for (final url in signed) {
+      // A file that isn't there shows as a missing receipt, not an error.
+      if (url case SignedUrlSuccess(:final path, :final signedUrl)) {
+        urls[path] = signedUrl;
+      }
+    }
+
+    return [
+      for (final row in rows)
+        ContractorProjectTransferModel.fromJson({
+          ...row,
+          'description': descriptions[row['payment_id']],
+          'receipt_url': urls[row['storage_path']],
+        }),
+    ];
+  }
+
+  @override
+  Future<void> confirmTransfer(String transferId) async {
+    await _client.rpc<void>(
+      'confirm_bank_transfer',
+      params: {'p_transfer_id': transferId},
+    );
+  }
+
+  @override
+  Future<void> rejectTransfer(String transferId, String reason) async {
+    await _client.rpc<void>(
+      'reject_bank_transfer',
+      params: {'p_transfer_id': transferId, 'p_reason': reason},
+    );
   }
 }

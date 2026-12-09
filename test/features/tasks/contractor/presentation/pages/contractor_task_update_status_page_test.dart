@@ -280,6 +280,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap the task tag on the schedule (GRA-37) -> opens GRA-39 status page.
+      // «المدفوعات» sits above the timeline: scroll the task into view.
+      await tester.ensureVisible(
+        find.byKey(const Key('contractor_task_update_t-2')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('contractor_task_update_t-2')));
       await tester.pumpAndSettle();
 
